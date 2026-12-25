@@ -1,0 +1,252 @@
+export interface HealthResponse {
+  status: "ok" | "degraded";
+  service: string;
+  version: string;
+  time: string;
+  db: { ok: boolean; traces: number };
+  env: Record<string, "present" | "missing">;
+  credits: {
+    budget_total: number;
+    estimated_used: number;
+    remaining_estimated: number;
+    today_used_estimated: number;
+    today_remaining_estimated: number;
+    reconciled_balance: number | null;
+  };
+  modes: Record<string, string>;
+  recorded_presets: number;
+}
+
+export interface Preset {
+  preset_id: string;
+  mode: "empathcall" | "dubforge" | "caretone";
+  title: string;
+  language: string;
+  voice: string;
+  initial_emotion?: string;
+  document_text: string;
+  scenario: string;
+  suggested_agent_replies?: string[];
+  has_recorded_run: boolean;
+  recorded_run_id: string | null;
+}
+
+export interface PresetsResponse {
+  languages: { code: string; name: string }[];
+  voices: { id: string; label: string; language?: string }[];
+  tags: { emotion: string[]; sound: string[] };
+  presets: Preset[];
+}
+
+export interface CheckResult {
+  name: string;
+  pass: boolean;
+  evidence: Record<string, unknown>;
+}
+
+export interface ProbeTrace {
+  probe_id: string;
+  run_id: string;
+  mode: string;
+  timestamp: string;
+  language: string;
+  voice: string;
+  tts_model_label: string;
+  input_text: string;
+  reference_text: string;
+  tags: string[];
+  tts_request_id: string | null;
+  tts_warnings: string[];
+  tts_latency_ms: number;
+  audio_ref: string;
+  audio_mime: string;
+  audio_duration_ms: number;
+  stt_request_id: string | null;
+  stt_mode: string;
+  stt_latency_ms: number;
+  transcript: string;
+  normalized_ref: string;
+  normalized_hyp: string;
+  wer: number;
+  cer: number;
+  checks: CheckResult[];
+  judge: {
+    used: boolean;
+    model: string;
+    verdict: string;
+    critique: string;
+    latency_ms: number;
+    needs_human_review: boolean;
+  };
+  source: "live" | "cached" | "recorded";
+  estimated_credits: number;
+  failure_taxonomy: string[];
+  severity: string;
+}
+
+export interface EmpathCallTurnResponse {
+  run_id: string;
+  source: "live" | "cached" | "recorded";
+  language: string;
+  customer: {
+    line: string;
+    line_with_tags: string;
+    emotion_state: string;
+    emotion_transition: { from: string; to: string };
+    sop_refs: string[];
+    llm_request_id?: string | null;
+  };
+  agent_assessment: {
+    agent_reply_text: string;
+    empathy: { p_yes: number; verdict: string };
+    policy_compliance: { p_yes: number; verdict: string };
+    needs_human_review: boolean;
+    critique: string;
+  } | null;
+  probe: ProbeTrace;
+  stage_latency_ms: {
+    llm_105b: number;
+    mayura: number;
+    tts: number;
+    stt: number;
+    prism: number;
+    total: number;
+  };
+  estimated_credits: number;
+  credits_remaining_estimated: number;
+}
+
+export interface TraceListItem {
+  probe_id: string;
+  run_id: string;
+  mode: string;
+  timestamp: string;
+  language: string;
+  voice: string;
+  source: "live" | "cached" | "recorded";
+  tts_request_id: string | null;
+  stt_request_id: string | null;
+  tts_latency_ms: number;
+  stt_latency_ms: number;
+  warnings_count: number;
+  tts_warnings: string[];
+  wer: number;
+  cer: number;
+  failed_checks: string[];
+  severity: string;
+  audio_ref: string | null;
+  needs_human_review: boolean;
+}
+
+export interface TracesResponse {
+  items: TraceListItem[];
+  next_cursor: string | null;
+  summary: {
+    probes: number;
+    failed: number;
+    by_taxonomy: Record<string, number>;
+  };
+}
+
+export interface ExportReportResponse {
+  report_id: string;
+  generated_at: string;
+  format: string;
+  finding_count: number;
+  markdown?: string;
+  json?: unknown;
+}
+
+export interface ApiErrorShape {
+  error_code: string;
+  message: string;
+  request_id?: string | null;
+  retryable: boolean;
+}
+
+export class ApiClientError extends Error {
+  status: number;
+  payload: ApiErrorShape;
+  constructor(status: number, payload: ApiErrorShape) {
+    super(payload.message || "Request failed");
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({
+    error_code: "INTERNAL",
+    message: `HTTP ${res.status} error`,
+    retryable: res.status >= 500,
+  }));
+  if (!res.ok) {
+    throw new ApiClientError(res.status, data as ApiErrorShape);
+  }
+  return data as T;
+}
+
+export const api = {
+  getHealth: () => requestJson<HealthResponse>("/health"),
+  getPresets: () => requestJson<PresetsResponse>("/api/presets"),
+  runEmpathCallTurn: (body: {
+    preset_id: string | null;
+    scenario?: string | null;
+    language: string;
+    voice: string;
+    history: { role: "customer" | "agent"; text: string }[];
+    agent_reply?: { text: string } | null;
+    emotion_state: string;
+    bypass_cache?: boolean;
+  }) =>
+    requestJson<EmpathCallTurnResponse>("/api/empathcall/turn", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getTraces: (limit = 25) => requestJson<TracesResponse>(`/api/traces?limit=${limit}`),
+  exportReport: (format: "markdown" | "json" | "both", includePassed = true) =>
+    requestJson<ExportReportResponse>("/api/reports/export", {
+      method: "POST",
+      body: JSON.stringify({ format, include_passed: includePassed }),
+    }),
+  estimateDubForge: (targetLanguages: string[]) =>
+    requestJson<{
+      status: string;
+      estimate: {
+        llm_calls: number;
+        translate_calls: number;
+        tts_calls: number;
+        stt_calls: number;
+        estimated_credits: number;
+        allowed: boolean;
+      };
+      note: string;
+    }>("/api/dubforge/dub", {
+      method: "POST",
+      body: JSON.stringify({ target_languages: targetLanguages, estimate_only: true }),
+    }),
+  transcribeAudio: async (file: File, language: string): Promise<{ transcript: string; stt_request_id: string; stt_latency_ms: number }> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("language", language);
+    fd.append("purpose", "empathcall_agent");
+    const res = await fetch("/api/audio/transcribe", {
+      method: "POST",
+      credentials: "same-origin",
+      body: fd,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new ApiClientError(res.status, data as ApiErrorShape);
+    }
+    return data;
+  },
+};

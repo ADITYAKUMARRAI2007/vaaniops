@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+frontend/tsconfig.tsbuildinfo
+
+# Local runtime data & audio dumps (except curated sanitized recorded fallbacks)
+data/
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.wav
+*.mp3
+!presets/recorded/*.wav
+
+# Private Stage-1 intel scrapes & internal agent skills (never commit)
+intel/
+expert-skills/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

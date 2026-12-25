@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import io
+import os
+import wave
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.errors import AppError
+from app.core.guard import check_and_record_rate_limit
+from app.core.sanitize import sanitize_obj, sanitize_text
+from app.main import app
+from app.pipeline.checks import check_audio_sanity, check_language_script_match, check_spoken_tag_leak
+from app.pipeline.normalize import compute_wer_cer, strip_tags
+from app.store.db import init_db
+
+
+def test_sanitizer_scrubs_secrets_and_model_variants(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SARVAM_API_KEY", "sk_test_supersecret_9999")
+    monkeypatch.setenv("SARVAM_TTS_MODEL", "demo_internal_v9")
+
+    raw = (
+        "Key=sk_test_supersecret_9999 model=demo_internal_v9 slug=demo-internal-v9 "
+        "Header api-subscription-key: abcd1234efgh5678 "
+        "Docs https://example.invalid/preview-sarvam/guide"
+    )
+    cleaned = sanitize_text(raw)
+    assert "sk_test_supersecret_9999" not in cleaned
+    assert "demo_internal_v9" not in cleaned
+    assert "demo-internal-v9" not in cleaned
+    assert "abcd1234efgh5678" not in cleaned
+    assert "example.invalid/preview-sarvam" not in cleaned
+    fern_host = ".".join(["demo", "docs", "buildwithfern", "com"])
+    fern = sanitize_text(f"See https://{fern_host}/api-reference/tts")
+    assert "buildwithfern.com" not in fern
+    assert "[redacted-url]" in fern
+    assert "Sarvam's latest TTS model" in cleaned
+
+    nested = sanitize_obj({"err": "failed on demo-internal-v9", "list": ["sk_test_supersecret_9999"]})
+    assert "demo-internal-v9" not in nested["err"]
+    assert nested["list"] == ["[redacted]"]
+
+
+def test_spoken_tag_leak_detector() -> None:
+    # Clean transcript: tags performed, not spoken
+    res_clean = check_spoken_tag_leak(
+        ["<angry>", "[SIGH]"],
+        "मेरा पैसा अभी तक वापस नहीं आया!",
+        "मेरा पैसा अभी तक वापस नहीं आया",
+    )
+    assert res_clean["pass"] is True
+    assert res_clean["evidence"]["found_tokens"] == []
+
+    # Leaked English tag word
+    res_leak_en = check_spoken_tag_leak(
+        ["<angry>", "[SIGH]"],
+        "मेरा पैसा अभी तक वापस नहीं आया!",
+        "angry मेरा पैसा अभी तक वापस नहीं आया sigh",
+    )
+    assert res_leak_en["pass"] is False
+    assert any("angry" in tok for tok in res_leak_en["evidence"]["found_tokens"])
+    assert any("sigh" in tok for tok in res_leak_en["evidence"]["found_tokens"])
+
+    # Leaked Hindi transliterated tag word
+    res_leak_hi = check_spoken_tag_leak(
+        ["<happy>", "[LAUGH]"],
+        "आपका ऑर्डर कन्फर्म हो गया है।",
+        "हैप्पी आपका ऑर्डर कन्फर्म हो गया है लाफ",
+    )
+    assert res_leak_hi["pass"] is False
+    assert len(res_leak_hi["evidence"]["found_tokens"]) >= 2
+
+
+def test_normalization_and_wer_cer() -> None:
+    ref = strip_tags("<angry> मेरा ₹१४,५०० वापस करो! [SIGH]")
+    assert "<angry>" not in ref and "[SIGH]" not in ref
+    n_ref, n_hyp, wer, cer = compute_wer_cer("मेरा १४५०० वापस करो।", "मेरा 14500 वापस करो")
+    assert n_ref == n_hyp
+    assert wer == 0.0
+    assert cer == 0.0
+
+
+def test_audio_sanity_and_script_match() -> None:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(22050)
+        wf.writeframes(b"\x00\x01" * 22050)  # 1 second quiet PCM
+    chk = check_audio_sanity(buf.getvalue(), 1000, "मेरा पैसा वापस करो")
+    assert chk["pass"] is True
+
+    scr = check_language_script_match("hi-IN", "मेरा UPI पैसा वापस करो")
+    assert scr["pass"] is True
+
+
+def test_rate_limiter_enforces_ip_window(tmp_path: Path) -> None:
+    db_file = tmp_path / "rl.db"
+    init_db(db_path=db_file, audio_dir=tmp_path / "audio")
+    check_and_record_rate_limit(ip_hash="ip1", session_id="s1", limit_per_min=2, session_cap=10, db_path=db_file)
+    check_and_record_rate_limit(ip_hash="ip1", session_id="s1", limit_per_min=2, session_cap=10, db_path=db_file)
+    with pytest.raises(AppError) as exc_info:
+        check_and_record_rate_limit(ip_hash="ip1", session_id="s1", limit_per_min=2, session_cap=10, db_path=db_file)
+    assert exc_info.value.error_code == "RATE_LIMITED"
+    assert exc_info.value.status_code == 429
+
+
+def test_api_health_presets_scaffolds_and_export() -> None:
+    with TestClient(app) as client:
+        r_health = client.get("/health")
+        assert r_health.status_code == 200
+        body = r_health.json()
+        assert body["status"] == "ok"
+        assert body["service"] == "vaaniops"
+        assert set(body["env"].keys()) == {"SARVAM_API_KEY", "SARVAM_TTS_MODEL", "SARVAM_TTS_SPEAKER_DEFAULT"}
+        # Never expose raw values
+        for v in body["env"].values():
+            assert v in ("present", "missing")
+
+        r_presets = client.get("/api/presets")
+        assert r_presets.status_code == 200
+        assert any(p["preset_id"] == "empathcall_upi_fraud_hi" for p in r_presets.json()["presets"])
+
+        r_est = client.post("/api/dubforge/dub", json={"estimate_only": True, "target_languages": ["hi-IN", "ta-IN"]})
+        assert r_est.status_code == 200
+        assert r_est.json()["estimate"]["tts_calls"] == 2
+
+        r_dub_live = client.post("/api/dubforge/dub", json={"estimate_only": False, "target_languages": ["hi-IN"]})
+        assert r_dub_live.status_code == 501
+
+        r_care = client.post("/api/caretone/brief", json={})
+        assert r_care.status_code == 501
+
+        r_exp = client.post("/api/reports/export", json={"format": "both", "include_passed": True})
+        assert r_exp.status_code == 200
+        exp = r_exp.json()
+        assert "markdown" in exp and "json" in exp
+        assert "Sarvam's latest TTS model" in exp["markdown"]

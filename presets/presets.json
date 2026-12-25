@@ -1,0 +1,153 @@
+{
+  "languages": [
+    {
+      "code": "hi-IN",
+      "name": "Hindi (हिन्दी)"
+    },
+    {
+      "code": "en-IN",
+      "name": "English (India)"
+    },
+    {
+      "code": "bn-IN",
+      "name": "Bengali (বাংলা)"
+    },
+    {
+      "code": "ta-IN",
+      "name": "Tamil (தமிழ்)"
+    },
+    {
+      "code": "te-IN",
+      "name": "Telugu (తెలుగు)"
+    },
+    {
+      "code": "mr-IN",
+      "name": "Marathi (मराठी)"
+    },
+    {
+      "code": "gu-IN",
+      "name": "Gujarati (ગુજરાતી)"
+    },
+    {
+      "code": "kn-IN",
+      "name": "Kannada (ಕನ್ನಡ)"
+    },
+    {
+      "code": "ml-IN",
+      "name": "Malayalam (മലയാളം)"
+    },
+    {
+      "code": "pa-IN",
+      "name": "Punjabi (ਪੰਜਾਬੀ)"
+    },
+    {
+      "code": "od-IN",
+      "name": "Odia (ଓଡ଼ିଆ)"
+    }
+  ],
+  "voices": [
+    {
+      "id": "aparna_hi_customer",
+      "label": "Aparna — Hindi Customer",
+      "language": "hi-IN"
+    },
+    {
+      "id": "rahul_hi_conversational",
+      "label": "Rahul — Hindi Conversational",
+      "language": "hi-IN"
+    },
+    {
+      "id": "kavya_hi_conversational",
+      "label": "Kavya — Hindi Conversational",
+      "language": "hi-IN"
+    },
+    {
+      "id": "ishita_hi_banking",
+      "label": "Ishita — Hindi Banking",
+      "language": "hi-IN"
+    },
+    {
+      "id": "shubh_en_narration_gentle",
+      "label": "Shubh — English Narration Gentle",
+      "language": "en-IN"
+    },
+    {
+      "id": "ishita_en_customer",
+      "label": "Ishita — English Customer",
+      "language": "en-IN"
+    }
+  ],
+  "tags": {
+    "emotion": [
+      "<happy>",
+      "<sad>",
+      "<angry>",
+      "<fear>",
+      "<confused>",
+      "<lust>",
+      "<whisper>",
+      "<shout>"
+    ],
+    "sound": [
+      "[LAUGH]",
+      "[CRY]",
+      "[SIGH]",
+      "[COUGH]"
+    ]
+  },
+  "presets": [
+    {
+      "preset_id": "empathcall_upi_fraud_hi",
+      "mode": "empathcall",
+      "title": "Angry UPI Fraud Customer (Hindi)",
+      "language": "hi-IN",
+      "voice": "aparna_hi_customer",
+      "initial_emotion": "angry",
+      "document_text": "SOP §1: Acknowledge customer distress immediately and apologize for the inconvenience. SOP §2: Verify the UPI Transaction ID (UTR) and confirm whether the debit was unauthorized. SOP §3: For unauthorized UPI debits reported within 24 hours, raise a zero-liability chargeback ticket immediately and issue provisional credit within 48 hours (full resolution within 5 working days). SOP §4: Never blame the customer or ask for their UPI PIN/OTP.",
+      "scenario": "Customer noticed an unauthorized ₹14,500 UPI debit from their bank account 2 hours ago and has been on hold for 15 minutes. They are furious and worried about losing their rent money.",
+      "suggested_agent_replies": [
+        "मैं आपकी चिंता पूरी तरह समझता हूँ और असुविधा के लिए माफ़ी चाहता हूँ। कृपया अपना UPI Transaction ID बताएं—हम अभी zero-liability chargeback ticket दर्ज कर रहे हैं और 48 घंटे में आपका ₹14,500 provisional credit वापस आ जाएगा।",
+        "जी, आपका chargeback ticket #UPI-8842 दर्ज हो गया है और आपके रजिस्टर्ड मोबाइल पर SMS आ गया होगा। 48 घंटे के भीतर ₹14,500 आपके खाते में वापस आ जाएंगे, क्या मैं किसी और चीज़ में आपकी मदद कर सकता हूँ?"
+      ],
+      "has_recorded_run": false,
+      "recorded_run_id": null
+    },
+    {
+      "preset_id": "empathcall_emi_dispute_hi",
+      "mode": "empathcall",
+      "title": "Double EMI Auto-Debit Dispute (Hindi)",
+      "language": "hi-IN",
+      "voice": "rahul_hi_conversational",
+      "initial_emotion": "angry",
+      "document_text": "SOP §1: Express empathy for duplicate debit stress. SOP §2: Check NACH mandate reference and confirm duplicate debit date. SOP §3: Duplicate auto-debits are auto-reversed within 3 working days with zero penalty; waive any bounce fee immediately.",
+      "scenario": "Customer's ₹8,200 bike loan EMI was auto-debited twice this morning, leaving their account nearly empty.",
+      "suggested_agent_replies": [
+        "यह वाकई परेशान करने वाली बात है और इसके लिए मैं क्षमा चाहता हूँ। मैंने आपका NACH mandate देख लिया है—दोबारा कटे ₹8,200 तीन कार्य दिवसों में बिना किसी शुल्क के वापस हो जाएंगे और कोई भी bounce fee माफ़ रहेगी।"
+      ],
+      "has_recorded_run": false,
+      "recorded_run_id": null
+    },
+    {
+      "preset_id": "dubforge_d2c_serum",
+      "mode": "dubforge",
+      "title": "D2C Vitamin-C Serum Launch Ad",
+      "language": "en-IN",
+      "voice": "shubh_en_narration_gentle",
+      "document_text": "Meet GlowRoot Vitamin-C Serum (SKU GR-VC-30) — clinically tested for Indian summers, now at just ₹499!",
+      "scenario": "Multi-language D2C ad dubbing with brand, SKU, and INR price QA (Day-2 wiring).",
+      "has_recorded_run": false,
+      "recorded_run_id": null
+    },
+    {
+      "preset_id": "caretone_discharge_diabetes",
+      "mode": "caretone",
+      "title": "Post-Discharge Diabetes Care Summary",
+      "language": "hi-IN",
+      "voice": "aparna_hi_customer",
+      "document_text": "Take Metformin 500 mg twice daily after meals. Monitor fasting blood sugar every morning. Visit emergency immediately if blood sugar drops below 70 mg/dL or you experience dizziness.",
+      "scenario": "Grounded patient discharge voice briefing with source-span verification (Day-2 wiring).",
+      "has_recorded_run": false,
+      "recorded_run_id": null
+    }
+  ]
+}
