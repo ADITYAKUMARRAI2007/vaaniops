@@ -186,3 +186,24 @@ def test_dubforge_checks_and_hindi_numeral_taxonomy() -> None:
     tax2, sev2 = derive_taxonomy_and_severity([wer_drop])
     assert "word_drop" in tax2
     assert sev2 == "medium"
+
+
+def test_recorded_fallback_presets_and_audio() -> None:
+    with TestClient(app) as client:
+        h = client.get("/health").json()
+        assert h["recorded_presets"] >= 3
+
+        for pid in ("empathcall_upi_fraud_hi", "dubforge_d2c_serum", "caretone_discharge_diabetes"):
+            r = client.get(f"/api/presets/{pid}/recorded")
+            assert r.status_code == 200, f"Missing recorded preset {pid}"
+            body = r.json()
+            assert body["source"] == "recorded"
+            # Verify first audio_ref serves a valid RIFF/WAVE clip
+            if "probe" in body and body["probe"]:
+                ref = body["probe"]["audio_ref"]
+            else:
+                ref = body["results"][0]["probe"]["audio_ref"]
+            aud = client.get(f"/api/audio/{ref}")
+            assert aud.status_code == 200
+            assert "audio/wav" in aud.headers.get("content-type", "")
+            assert aud.content[:4] == b"RIFF" and aud.content[8:12] == b"WAVE"

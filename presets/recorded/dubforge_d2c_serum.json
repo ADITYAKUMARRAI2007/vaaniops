@@ -1,0 +1,576 @@
+{
+  "run_id": "run_74d61e44b768",
+  "source": "recorded",
+  "adapted_script": "Meet GlowRoot Vitamin-C Serum (SKU GR-VC-30) — clinically tested for Indian summers, now at just ₹499!",
+  "protected_terms": {
+    "brands": [
+      "GlowRoot"
+    ],
+    "skus": [
+      "GR-VC-30"
+    ],
+    "inr_prices": [
+      "₹499"
+    ]
+  },
+  "results": [
+    {
+      "language": "hi-IN",
+      "voice": "aparna_hi_customer",
+      "translated_script": "<happy> वीटर्म2एक्स विटामिन-सी सीरम (एस.के.यू. वीटर्म1एक्स) लें - चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म3एक्स पर!",
+      "translate_request_id": "20261225_27627631-9426-4780-92c4-105542e3ba48",
+      "translate_latency_ms": 1928,
+      "translate_source": "live",
+      "probe": {
+        "probe_id": "prb_5254b7eee4e1",
+        "run_id": "run_74d61e44b768",
+        "mode": "dubforge",
+        "timestamp": "2026-12-26T03:37:15+05:30",
+        "language": "hi-IN",
+        "voice": "aparna_hi_customer",
+        "tts_model_label": "Sarvam's latest TTS model",
+        "input_text": "<happy> वीटर्म2एक्स विटामिन-सी सीरम (एस.के.यू. वीटर्म1एक्स) लें - चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म3एक्स पर!",
+        "reference_text": "वीटर्म2एक्स विटामिन-सी सीरम (एस.के.यू. वीटर्म1एक्स) लें - चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म3एक्स पर!",
+        "tags": [
+          "<happy>"
+        ],
+        "tts_request_id": "20261225_7deba498-f5de-49bd-a262-0ebcb0c2a413",
+        "tts_warnings": [],
+        "tts_latency_ms": 2332,
+        "audio_ref": "aud_dd3cc4e25df9",
+        "audio_mime": "audio/wav",
+        "audio_duration_ms": 10480,
+        "stt_request_id": "20261225_b6fe751b-c2c2-4b6a-bf0e-3944fd2653c7",
+        "stt_mode": "codemix",
+        "stt_latency_ms": 1402,
+        "transcript": "वीटर्म 2x विटामिन सी सीरम एस.के.यू. वीटर्म 1x लेन चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म 3x पर।",
+        "normalized_ref": "वीटर्म2एक्स विटामिन सी सीरम एस के यू वीटर्म1एक्स लें चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया अब केवल वीटर्म3एक्स पर",
+        "normalized_hyp": "वीटर्म 2x विटामिन सी सीरम एस के यू वीटर्म 1x लेन चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया अब केवल वीटर्म 3x पर",
+        "wer": 0.3043,
+        "cer": 0.1171,
+        "checks": [
+          {
+            "name": "audio_sanity",
+            "pass": true,
+            "evidence": {
+              "is_valid_wav": true,
+              "bytes": 462212,
+              "duration_ms": 10480,
+              "chars_per_sec": 13.36,
+              "clip_ratio": 0.0,
+              "truncated_suspect": false
+            }
+          },
+          {
+            "name": "spoken_tag_leak",
+            "pass": true,
+            "evidence": {
+              "tags_checked": [
+                "<happy>"
+              ],
+              "found_tokens": [],
+              "transcript_excerpt": "वीटर्म 2x विटामिन सी सीरम एस.के.यू. वीटर्म 1x लेन चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म 3x पर।"
+            }
+          },
+          {
+            "name": "tag_wellformed_input",
+            "pass": true,
+            "evidence": {
+              "valid_tags": [
+                "<happy>"
+              ],
+              "unknown_tags": []
+            }
+          },
+          {
+            "name": "wer_cer",
+            "pass": false,
+            "evidence": {
+              "wer": 0.3043,
+              "cer": 0.1171,
+              "threshold": 0.25,
+              "transliteration_or_spoken_number_suspect": false
+            }
+          },
+          {
+            "name": "language_script_match",
+            "pass": true,
+            "evidence": {
+              "language": "hi-IN",
+              "expected_ratio": 0.954,
+              "letter_count": 65
+            }
+          },
+          {
+            "name": "warning_returned",
+            "pass": true,
+            "evidence": {
+              "warnings": []
+            }
+          },
+          {
+            "name": "placeholder_survived",
+            "pass": false,
+            "evidence": {
+              "expected": [
+                "GR-VC-30",
+                "GlowRoot",
+                "₹499"
+              ],
+              "missing": [
+                "GR-VC-30",
+                "GlowRoot",
+                "₹499"
+              ]
+            }
+          },
+          {
+            "name": "brand_name_preserved",
+            "pass": false,
+            "evidence": {
+              "brands": [
+                "GlowRoot"
+              ],
+              "matched": [],
+              "missing": [
+                "GlowRoot"
+              ]
+            }
+          },
+          {
+            "name": "sku_preserved",
+            "pass": false,
+            "evidence": {
+              "skus": [
+                "GR-VC-30"
+              ],
+              "matched": [],
+              "missing": [
+                "GR-VC-30"
+              ]
+            }
+          },
+          {
+            "name": "inr_price_preserved",
+            "pass": false,
+            "evidence": {
+              "expected_prices": [
+                "₹499"
+              ],
+              "expected_values": [
+                499
+              ],
+              "parsed_values": [
+                2,
+                1,
+                3
+              ],
+              "missing_values": [
+                499
+              ]
+            }
+          }
+        ],
+        "judge": {
+          "used": false,
+          "model": "sarvam-prism",
+          "questions": [],
+          "verdict": "not_run",
+          "critique": "Audio emotion/tag delivery requires human listening review because Sarvam Prism is text-only.",
+          "latency_ms": 0,
+          "needs_human_review": true,
+          "control_probe_id": null
+        },
+        "stages": [
+          {
+            "stage": "tts",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 2332,
+            "upstream_status": 200,
+            "request_id": "20261225_7deba498-f5de-49bd-a262-0ebcb0c2a413",
+            "error_code": null
+          },
+          {
+            "stage": "stt",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 1402,
+            "upstream_status": 200,
+            "request_id": "20261225_b6fe751b-c2c2-4b6a-bf0e-3944fd2653c7",
+            "error_code": null
+          }
+        ],
+        "upstream_stage_latency_ms": {
+          "document_ai": null,
+          "llm_105b": null,
+          "mayura": 1928
+        },
+        "source": "recorded",
+        "cache_key": "1cae7d8affb823ef0acf811630017b8e25accdb5e7513eb6ff1efed70a9b3392",
+        "recorded_at": "2026-12-26T03:38:00+05:30",
+        "estimated_credits": 1.5,
+        "failure_taxonomy": [
+          "brand_mangled",
+          "sku_mangled",
+          "price_mangled",
+          "word_drop"
+        ],
+        "severity": "high",
+        "app_version": "day1-dev"
+      },
+      "qa": {
+        "placeholder_survived": {
+          "name": "placeholder_survived",
+          "pass": false,
+          "evidence": {
+            "expected": [
+              "GR-VC-30",
+              "GlowRoot",
+              "₹499"
+            ],
+            "missing": [
+              "GR-VC-30",
+              "GlowRoot",
+              "₹499"
+            ]
+          }
+        },
+        "brand_name_preserved": {
+          "name": "brand_name_preserved",
+          "pass": false,
+          "evidence": {
+            "brands": [
+              "GlowRoot"
+            ],
+            "matched": [],
+            "missing": [
+              "GlowRoot"
+            ]
+          }
+        },
+        "sku_preserved": {
+          "name": "sku_preserved",
+          "pass": false,
+          "evidence": {
+            "skus": [
+              "GR-VC-30"
+            ],
+            "matched": [],
+            "missing": [
+              "GR-VC-30"
+            ]
+          }
+        },
+        "inr_price_preserved": {
+          "name": "inr_price_preserved",
+          "pass": false,
+          "evidence": {
+            "expected_prices": [
+              "₹499"
+            ],
+            "expected_values": [
+              499
+            ],
+            "parsed_values": [
+              2,
+              1,
+              3
+            ],
+            "missing_values": [
+              499
+            ]
+          }
+        },
+        "spoken_tag_leak": {
+          "name": "spoken_tag_leak",
+          "pass": true,
+          "evidence": {
+            "tags_checked": [
+              "<happy>"
+            ],
+            "found_tokens": [],
+            "transcript_excerpt": "वीटर्म 2x विटामिन सी सीरम एस.के.यू. वीटर्म 1x लेन चिकित्सकीय रूप से भारतीय गर्मियों के लिए परीक्षण किया गया, अब केवल वीटर्म 3x पर।"
+          }
+        }
+      },
+      "export_ready": false
+    },
+    {
+      "language": "ta-IN",
+      "voice": "aravind_ta_ads",
+      "translated_script": "<happy> GlowRoot வைட்டமின்-சி சீரம் (SKU GR-VC-30) - இந்திய கோடைக்காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது!",
+      "translate_request_id": "20261225_e99069b7-fa46-4679-bd43-6e7a7c653490",
+      "translate_latency_ms": 1685,
+      "translate_source": "live",
+      "probe": {
+        "probe_id": "prb_3b0712847679",
+        "run_id": "run_74d61e44b768",
+        "mode": "dubforge",
+        "timestamp": "2026-12-26T03:37:23+05:30",
+        "language": "ta-IN",
+        "voice": "aravind_ta_ads",
+        "tts_model_label": "Sarvam's latest TTS model",
+        "input_text": "<happy> GlowRoot வைட்டமின்-சி சீரம் (SKU GR-VC-30) - இந்திய கோடைக்காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது!",
+        "reference_text": "GlowRoot வைட்டமின்-சி சீரம் (SKU GR-VC-30) - இந்திய கோடைக்காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது!",
+        "tags": [
+          "<happy>"
+        ],
+        "tts_request_id": "20261225_a1b78ab1-360f-448b-be78-46bd7c4fcaac",
+        "tts_warnings": [],
+        "tts_latency_ms": 4070,
+        "audio_ref": "aud_6d8e8bef9026",
+        "audio_mime": "audio/wav",
+        "audio_duration_ms": 12160,
+        "stt_request_id": "20261225_79452974-29db-4a19-b01c-9bc87cefc220",
+        "stt_mode": "codemix",
+        "stt_latency_ms": 1790,
+        "transcript": "Glowroot Vitamin C serum, SKUGR VC30, இந்திய கோடை காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது.",
+        "normalized_ref": "glowroot வைட்டமின் சி சீரம் sku gr vc 30 இந்திய கோடைக்காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட இப்போது 499 இல் மட்டுமே கிடைக்கிறது",
+        "normalized_hyp": "glowroot vitamin c serum skugr vc30 இந்திய கோடை காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட இப்போது 499 இல் மட்டுமே கிடைக்கிறது",
+        "wer": 0.5,
+        "cer": 0.1525,
+        "checks": [
+          {
+            "name": "audio_sanity",
+            "pass": true,
+            "evidence": {
+              "is_valid_wav": true,
+              "bytes": 536300,
+              "duration_ms": 12160,
+              "chars_per_sec": 11.68,
+              "clip_ratio": 0.0,
+              "truncated_suspect": false
+            }
+          },
+          {
+            "name": "spoken_tag_leak",
+            "pass": true,
+            "evidence": {
+              "tags_checked": [
+                "<happy>"
+              ],
+              "found_tokens": [],
+              "transcript_excerpt": "Glowroot Vitamin C serum, SKUGR VC30, இந்திய கோடை காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது."
+            }
+          },
+          {
+            "name": "tag_wellformed_input",
+            "pass": true,
+            "evidence": {
+              "valid_tags": [
+                "<happy>"
+              ],
+              "unknown_tags": []
+            }
+          },
+          {
+            "name": "wer_cer",
+            "pass": false,
+            "evidence": {
+              "wer": 0.5,
+              "cer": 0.1525,
+              "threshold": 0.25,
+              "transliteration_or_spoken_number_suspect": false
+            }
+          },
+          {
+            "name": "language_script_match",
+            "pass": true,
+            "evidence": {
+              "language": "ta-IN",
+              "expected_ratio": 0.627,
+              "letter_count": 75
+            }
+          },
+          {
+            "name": "warning_returned",
+            "pass": true,
+            "evidence": {
+              "warnings": []
+            }
+          },
+          {
+            "name": "placeholder_survived",
+            "pass": true,
+            "evidence": {
+              "expected": [
+                "GR-VC-30",
+                "GlowRoot",
+                "₹499"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "name": "brand_name_preserved",
+            "pass": true,
+            "evidence": {
+              "brands": [
+                "GlowRoot"
+              ],
+              "matched": [
+                "GlowRoot"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "name": "sku_preserved",
+            "pass": true,
+            "evidence": {
+              "skus": [
+                "GR-VC-30"
+              ],
+              "matched": [
+                "GR-VC-30"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "name": "inr_price_preserved",
+            "pass": true,
+            "evidence": {
+              "expected_prices": [
+                "₹499"
+              ],
+              "expected_values": [
+                499
+              ],
+              "parsed_values": [
+                30,
+                499
+              ],
+              "missing_values": []
+            }
+          }
+        ],
+        "judge": {
+          "used": false,
+          "model": "sarvam-prism",
+          "questions": [],
+          "verdict": "not_run",
+          "critique": "Audio emotion/tag delivery requires human listening review because Sarvam Prism is text-only.",
+          "latency_ms": 0,
+          "needs_human_review": true,
+          "control_probe_id": null
+        },
+        "stages": [
+          {
+            "stage": "tts",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 4070,
+            "upstream_status": 200,
+            "request_id": "20261225_a1b78ab1-360f-448b-be78-46bd7c4fcaac",
+            "error_code": null
+          },
+          {
+            "stage": "stt",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 1790,
+            "upstream_status": 200,
+            "request_id": "20261225_79452974-29db-4a19-b01c-9bc87cefc220",
+            "error_code": null
+          }
+        ],
+        "upstream_stage_latency_ms": {
+          "document_ai": null,
+          "llm_105b": null,
+          "mayura": 1685
+        },
+        "source": "recorded",
+        "cache_key": "dbf9ecdfae68dc49022aa895492e3c62150025677f9167d2048870023da61c54",
+        "recorded_at": "2026-12-26T03:38:00+05:30",
+        "estimated_credits": 1.5,
+        "failure_taxonomy": [
+          "word_drop"
+        ],
+        "severity": "medium",
+        "app_version": "day1-dev"
+      },
+      "qa": {
+        "placeholder_survived": {
+          "name": "placeholder_survived",
+          "pass": true,
+          "evidence": {
+            "expected": [
+              "GR-VC-30",
+              "GlowRoot",
+              "₹499"
+            ],
+            "missing": []
+          }
+        },
+        "brand_name_preserved": {
+          "name": "brand_name_preserved",
+          "pass": true,
+          "evidence": {
+            "brands": [
+              "GlowRoot"
+            ],
+            "matched": [
+              "GlowRoot"
+            ],
+            "missing": []
+          }
+        },
+        "sku_preserved": {
+          "name": "sku_preserved",
+          "pass": true,
+          "evidence": {
+            "skus": [
+              "GR-VC-30"
+            ],
+            "matched": [
+              "GR-VC-30"
+            ],
+            "missing": []
+          }
+        },
+        "inr_price_preserved": {
+          "name": "inr_price_preserved",
+          "pass": true,
+          "evidence": {
+            "expected_prices": [
+              "₹499"
+            ],
+            "expected_values": [
+              499
+            ],
+            "parsed_values": [
+              30,
+              499
+            ],
+            "missing_values": []
+          }
+        },
+        "spoken_tag_leak": {
+          "name": "spoken_tag_leak",
+          "pass": true,
+          "evidence": {
+            "tags_checked": [
+              "<happy>"
+            ],
+            "found_tokens": [],
+            "transcript_excerpt": "Glowroot Vitamin C serum, SKUGR VC30, இந்திய கோடை காலங்களுக்கு மருத்துவ ரீதியாகச் சோதிக்கப்பட்ட, இப்போது ₹499-இல் மட்டுமே கிடைக்கிறது."
+          }
+        }
+      },
+      "export_ready": true
+    }
+  ],
+  "stage_latency_ms": {
+    "llm_105b": 0,
+    "mayura": 3613,
+    "tts": 6402,
+    "stt": 3192,
+    "prism": 0,
+    "total": 13207
+  },
+  "estimated_credits": 3.6,
+  "credits_remaining_estimated": 992.6,
+  "recorded_at": "2026-12-26T03:38:00+05:30"
+}

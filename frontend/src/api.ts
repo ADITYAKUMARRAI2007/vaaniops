@@ -288,6 +288,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   getHealth: () => requestJson<HealthResponse>("/health"),
   getPresets: () => requestJson<PresetsResponse>("/api/presets"),
+  getRecordedPreset: <T,>(presetId: string) => requestJson<T>(`/api/presets/${presetId}/recorded`),
   runEmpathCallTurn: (body: {
     preset_id: string | null;
     scenario?: string | null;

@@ -109,8 +109,8 @@
         "मैं आपकी चिंता पूरी तरह समझता हूँ और असुविधा के लिए माफ़ी चाहता हूँ। कृपया अपना UPI Transaction ID बताएं—हम अभी zero-liability chargeback ticket दर्ज कर रहे हैं और 48 घंटे में आपका ₹14,500 provisional credit वापस आ जाएगा।",
         "जी, आपका chargeback ticket #UPI-8842 दर्ज हो गया है और आपके रजिस्टर्ड मोबाइल पर SMS आ गया होगा। 48 घंटे के भीतर ₹14,500 आपके खाते में वापस आ जाएंगे, क्या मैं किसी और चीज़ में आपकी मदद कर सकता हूँ?"
       ],
-      "has_recorded_run": false,
-      "recorded_run_id": null
+      "has_recorded_run": true,
+      "recorded_run_id": "run_a8b418f6f8e7"
     },
     {
       "preset_id": "empathcall_emi_dispute_hi",
@@ -135,8 +135,8 @@
       "voice": "shubh_en_narration_gentle",
       "document_text": "Meet GlowRoot Vitamin-C Serum (SKU GR-VC-30) — clinically tested for Indian summers, now at just ₹499!",
       "scenario": "Multi-language D2C ad dubbing with brand, SKU, and INR price QA (Day-2 wiring).",
-      "has_recorded_run": false,
-      "recorded_run_id": null
+      "has_recorded_run": true,
+      "recorded_run_id": "run_74d61e44b768"
     },
     {
       "preset_id": "caretone_discharge_diabetes",
@@ -146,8 +146,8 @@
       "voice": "aparna_hi_customer",
       "document_text": "Take Metformin 500 mg twice daily after meals. Monitor fasting blood sugar every morning. Visit emergency immediately if blood sugar drops below 70 mg/dL or you experience dizziness.",
       "scenario": "Grounded patient discharge voice briefing with source-span verification (Day-2 wiring).",
-      "has_recorded_run": false,
-      "recorded_run_id": null
+      "has_recorded_run": true,
+      "recorded_run_id": "run_7c4f77947164"
     }
   ]
 }

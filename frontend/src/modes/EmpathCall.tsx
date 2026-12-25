@@ -30,6 +30,20 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
   const scenarioOver = customScenario.length > 1000;
   const replyOver = agentReply.length > 500;
 
+  async function handleLoadRecorded() {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const rec = await api.getRecordedPreset<EmpathCallTurnResponse & { recorded_turns?: EmpathCallTurnResponse[] }>("empathcall_upi_fraud_hi");
+      setTurns(rec.recorded_turns && rec.recorded_turns.length > 0 ? rec.recorded_turns : [rec]);
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded preset.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleStartCall() {
     if (loading || scenarioOver) return;
     setLoading(true);
@@ -183,6 +197,9 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
         </div>
 
         <div className="row" style={{ marginTop: 12 }}>
+          <button type="button" className="btn btn-secondary" disabled={loading} onClick={handleLoadRecorded}>
+            Load Verified Recorded Run (0 Credits)
+          </button>
           <button type="button" className="btn" disabled={loading || scenarioOver} onClick={handleStartCall}>
             {loading && turns.length === 0 ? "Generating Live Turn..." : turns.length > 0 ? "Restart Call" : "Start EmpathCall (Live)"}
           </button>

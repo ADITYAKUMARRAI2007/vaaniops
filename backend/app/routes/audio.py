@@ -37,18 +37,27 @@ def get_audio(audio_ref: str) -> Response:
             "SELECT mime, file_path FROM audio WHERE audio_ref = ?",
             (audio_ref,),
         ).fetchone()
-    if not row:
-        raise AppError("NOT_FOUND", f"Audio clip '{audio_ref}' not found.", status_code=404)
+    mime_type = "audio/wav"
+    file_path: Path | None = None
+    if row:
+        mime_type = row["mime"] or "audio/wav"
+        cand = Path(row["file_path"])
+        if cand.exists():
+            file_path = cand
+        elif (settings.audio_dir / f"{audio_ref}.wav").exists():
+            file_path = settings.audio_dir / f"{audio_ref}.wav"
 
-    file_path = Path(row["file_path"])
-    if not file_path.exists():
-        file_path = settings.audio_dir / f"{audio_ref}.wav"
-    if not file_path.exists():
-        raise AppError("NOT_FOUND", f"Audio file for '{audio_ref}' missing on disk.", status_code=404)
+    if file_path is None:
+        rec_cand = settings.repo_root / "presets" / "recorded" / f"{audio_ref}.wav"
+        if rec_cand.exists():
+            file_path = rec_cand
+
+    if file_path is None:
+        raise AppError("NOT_FOUND", f"Audio clip '{audio_ref}' not found.", status_code=404)
 
     return Response(
         content=file_path.read_bytes(),
-        media_type=row["mime"] or "audio/wav",
+        media_type=mime_type,
         headers={
             "Cache-Control": "public, max-age=3600",
             "Accept-Ranges": "bytes",

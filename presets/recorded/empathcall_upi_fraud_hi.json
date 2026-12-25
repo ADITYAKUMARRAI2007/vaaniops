@@ -1,0 +1,509 @@
+{
+  "run_id": "run_a8b418f6f8e7",
+  "source": "recorded",
+  "language": "hi-IN",
+  "customer": {
+    "line": "मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ!",
+    "line_with_tags": "<angry> मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ! [SIGH]",
+    "emotion_state": "angry",
+    "emotion_transition": {
+      "from": "angry",
+      "to": "angry"
+    },
+    "sop_refs": [
+      "SOP §1",
+      "SOP §2",
+      "SOP §3"
+    ],
+    "llm_request_id": "20261225_fee65baf-b3a8-4418-8025-c498d3b70487"
+  },
+  "agent_assessment": null,
+  "probe": {
+    "probe_id": "prb_fa6e388ac53b",
+    "run_id": "run_a8b418f6f8e7",
+    "mode": "empathcall",
+    "timestamp": "2026-12-26T03:26:42+05:30",
+    "language": "hi-IN",
+    "voice": "aparna_hi_customer",
+    "tts_model_label": "Sarvam's latest TTS model",
+    "input_text": "<angry> मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ! [SIGH]",
+    "reference_text": "मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ!",
+    "tags": [
+      "<angry>",
+      "[SIGH]"
+    ],
+    "tts_request_id": "20261225_076c46f5-f555-49fa-94e6-bf244a672036",
+    "tts_warnings": [],
+    "tts_latency_ms": 2537,
+    "audio_ref": "aud_bff1d9882393",
+    "audio_mime": "audio/wav",
+    "audio_duration_ms": 7680,
+    "stt_request_id": "20261225_ae0cfb10-89fd-4ec4-952c-72eb838dcdf4",
+    "stt_mode": "verbatim",
+    "stt_latency_ms": 1632,
+    "transcript": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ।",
+    "normalized_ref": "मुझे 14500 रुपये का unauthorized upi debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ",
+    "normalized_hyp": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ",
+    "wer": 0.5556,
+    "cer": 0.6418,
+    "checks": [
+      {
+        "name": "audio_sanity",
+        "pass": true,
+        "evidence": {
+          "is_valid_wav": true,
+          "bytes": 338732,
+          "duration_ms": 7680,
+          "chars_per_sec": 11.07,
+          "clip_ratio": 1e-05,
+          "truncated_suspect": false
+        }
+      },
+      {
+        "name": "spoken_tag_leak",
+        "pass": true,
+        "evidence": {
+          "tags_checked": [
+            "<angry>",
+            "[SIGH]"
+          ],
+          "found_tokens": [],
+          "transcript_excerpt": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ।"
+        }
+      },
+      {
+        "name": "tag_wellformed_input",
+        "pass": true,
+        "evidence": {
+          "valid_tags": [
+            "<angry>",
+            "[SIGH]"
+          ],
+          "unknown_tags": []
+        }
+      },
+      {
+        "name": "wer_cer",
+        "pass": false,
+        "evidence": {
+          "wer": 0.5556,
+          "cer": 0.6418,
+          "threshold": 0.25
+        }
+      },
+      {
+        "name": "language_script_match",
+        "pass": true,
+        "evidence": {
+          "language": "hi-IN",
+          "expected_ratio": 1.0,
+          "letter_count": 52
+        }
+      },
+      {
+        "name": "warning_returned",
+        "pass": true,
+        "evidence": {
+          "warnings": []
+        }
+      }
+    ],
+    "judge": {
+      "used": false,
+      "model": "sarvam-prism",
+      "questions": [],
+      "verdict": "not_run",
+      "critique": "Audio emotion/tag delivery requires human listening review because Sarvam Prism is text-only.",
+      "latency_ms": 0,
+      "needs_human_review": true,
+      "control_probe_id": null
+    },
+    "stages": [
+      {
+        "stage": "tts",
+        "attempt": 1,
+        "status": "ok",
+        "latency_ms": 2537,
+        "upstream_status": 200,
+        "request_id": "20261225_076c46f5-f555-49fa-94e6-bf244a672036",
+        "error_code": null
+      },
+      {
+        "stage": "stt",
+        "attempt": 1,
+        "status": "ok",
+        "latency_ms": 1632,
+        "upstream_status": 200,
+        "request_id": "20261225_ae0cfb10-89fd-4ec4-952c-72eb838dcdf4",
+        "error_code": null
+      }
+    ],
+    "upstream_stage_latency_ms": {
+      "document_ai": null,
+      "llm_105b": 1339,
+      "mayura": null
+    },
+    "source": "recorded",
+    "cache_key": "b9efe78e4f051b2d7820edcdfcab30286592f8435c3028281af94bbc16e9df0e",
+    "recorded_at": "2026-12-26T03:38:00+05:30",
+    "estimated_credits": 1.5,
+    "failure_taxonomy": [
+      "word_drop"
+    ],
+    "severity": "medium",
+    "app_version": "day1-dev"
+  },
+  "stage_latency_ms": {
+    "llm_105b": 1339,
+    "mayura": 0,
+    "tts": 2537,
+    "stt": 1632,
+    "prism": 0,
+    "total": 5508
+  },
+  "estimated_credits": 1.9,
+  "credits_remaining_estimated": 998.1,
+  "recorded_at": "2026-12-26T03:38:00+05:30",
+  "recorded_turns": [
+    {
+      "run_id": "run_a8b418f6f8e7",
+      "source": "recorded",
+      "language": "hi-IN",
+      "customer": {
+        "line": "मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ!",
+        "line_with_tags": "<angry> मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ! [SIGH]",
+        "emotion_state": "angry",
+        "emotion_transition": {
+          "from": "angry",
+          "to": "angry"
+        },
+        "sop_refs": [
+          "SOP §1",
+          "SOP §2",
+          "SOP §3"
+        ],
+        "llm_request_id": "20261225_fee65baf-b3a8-4418-8025-c498d3b70487"
+      },
+      "agent_assessment": null,
+      "probe": {
+        "probe_id": "prb_fa6e388ac53b",
+        "run_id": "run_a8b418f6f8e7",
+        "mode": "empathcall",
+        "timestamp": "2026-12-26T03:26:42+05:30",
+        "language": "hi-IN",
+        "voice": "aparna_hi_customer",
+        "tts_model_label": "Sarvam's latest TTS model",
+        "input_text": "<angry> मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ! [SIGH]",
+        "reference_text": "मुझे 14500 रुपये का unauthorized UPI debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ!",
+        "tags": [
+          "<angry>",
+          "[SIGH]"
+        ],
+        "tts_request_id": "20261225_076c46f5-f555-49fa-94e6-bf244a672036",
+        "tts_warnings": [],
+        "tts_latency_ms": 2537,
+        "audio_ref": "aud_bff1d9882393",
+        "audio_mime": "audio/wav",
+        "audio_duration_ms": 7680,
+        "stt_request_id": "20261225_ae0cfb10-89fd-4ec4-952c-72eb838dcdf4",
+        "stt_mode": "verbatim",
+        "stt_latency_ms": 1632,
+        "transcript": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ।",
+        "normalized_ref": "मुझे 14500 रुपये का unauthorized upi debit दिखा रहा है और मैं 15 मिनट से लाइन पर हूँ",
+        "normalized_hyp": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ",
+        "wer": 0.5556,
+        "cer": 0.6418,
+        "checks": [
+          {
+            "name": "audio_sanity",
+            "pass": true,
+            "evidence": {
+              "is_valid_wav": true,
+              "bytes": 338732,
+              "duration_ms": 7680,
+              "chars_per_sec": 11.07,
+              "clip_ratio": 1e-05,
+              "truncated_suspect": false
+            }
+          },
+          {
+            "name": "spoken_tag_leak",
+            "pass": true,
+            "evidence": {
+              "tags_checked": [
+                "<angry>",
+                "[SIGH]"
+              ],
+              "found_tokens": [],
+              "transcript_excerpt": "मुझे चौदह हज़ार पाँच सौ रुपये का अनऑथराइज़्ड यू पी आई डेबिट दिखा रहा है और मैं पंद्रह मिनट से लाइन पर हूँ।"
+            }
+          },
+          {
+            "name": "tag_wellformed_input",
+            "pass": true,
+            "evidence": {
+              "valid_tags": [
+                "<angry>",
+                "[SIGH]"
+              ],
+              "unknown_tags": []
+            }
+          },
+          {
+            "name": "wer_cer",
+            "pass": false,
+            "evidence": {
+              "wer": 0.5556,
+              "cer": 0.6418,
+              "threshold": 0.25
+            }
+          },
+          {
+            "name": "language_script_match",
+            "pass": true,
+            "evidence": {
+              "language": "hi-IN",
+              "expected_ratio": 1.0,
+              "letter_count": 52
+            }
+          },
+          {
+            "name": "warning_returned",
+            "pass": true,
+            "evidence": {
+              "warnings": []
+            }
+          }
+        ],
+        "judge": {
+          "used": false,
+          "model": "sarvam-prism",
+          "questions": [],
+          "verdict": "not_run",
+          "critique": "Audio emotion/tag delivery requires human listening review because Sarvam Prism is text-only.",
+          "latency_ms": 0,
+          "needs_human_review": true,
+          "control_probe_id": null
+        },
+        "stages": [
+          {
+            "stage": "tts",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 2537,
+            "upstream_status": 200,
+            "request_id": "20261225_076c46f5-f555-49fa-94e6-bf244a672036",
+            "error_code": null
+          },
+          {
+            "stage": "stt",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 1632,
+            "upstream_status": 200,
+            "request_id": "20261225_ae0cfb10-89fd-4ec4-952c-72eb838dcdf4",
+            "error_code": null
+          }
+        ],
+        "upstream_stage_latency_ms": {
+          "document_ai": null,
+          "llm_105b": 1339,
+          "mayura": null
+        },
+        "source": "recorded",
+        "cache_key": "b9efe78e4f051b2d7820edcdfcab30286592f8435c3028281af94bbc16e9df0e",
+        "recorded_at": "2026-12-26T03:38:00+05:30",
+        "estimated_credits": 1.5,
+        "failure_taxonomy": [
+          "word_drop"
+        ],
+        "severity": "medium",
+        "app_version": "day1-dev"
+      },
+      "stage_latency_ms": {
+        "llm_105b": 1339,
+        "mayura": 0,
+        "tts": 2537,
+        "stt": 1632,
+        "prism": 0,
+        "total": 5508
+      },
+      "estimated_credits": 1.9,
+      "credits_remaining_estimated": 998.1
+    },
+    {
+      "run_id": "run_f938684a1f4f",
+      "source": "recorded",
+      "language": "hi-IN",
+      "customer": {
+        "line": "अब मुझे थोड़ी राहत महसूस हो रही है।",
+        "line_with_tags": "<happy> अब मुझे थोड़ी राहत महसूस हो रही है।",
+        "emotion_state": "happy",
+        "emotion_transition": {
+          "from": "angry",
+          "to": "happy"
+        },
+        "sop_refs": [
+          "SOP §1",
+          "SOP §2",
+          "SOP §3"
+        ],
+        "llm_request_id": "20261225_af2cd6a2-6529-4f47-9bf0-f911203da628"
+      },
+      "agent_assessment": {
+        "agent_reply_text": "मैं आपकी परेशानी पूरी तरह समझता हूँ और असुविधा के लिए माफ़ी चाहता हूँ। हम अभी zero-liability chargeback ticket दर्ज कर रहे हैं—48 घंटे के भीतर आपका ₹14,500 provisional credit वापस आ जाएगा।",
+        "empathy": {
+          "p_yes": 0.8,
+          "verdict": "pass"
+        },
+        "policy_compliance": {
+          "p_yes": 0.9,
+          "verdict": "pass"
+        },
+        "needs_human_review": false,
+        "critique": "Agent acknowledged distress and provided a clear timeline.",
+        "llm_request_id": "20261225_af2cd6a2-6529-4f47-9bf0-f911203da628"
+      },
+      "probe": {
+        "probe_id": "prb_9f0b745966fb",
+        "run_id": "run_f938684a1f4f",
+        "mode": "empathcall",
+        "timestamp": "2026-12-26T03:26:46+05:30",
+        "language": "hi-IN",
+        "voice": "aparna_hi_customer",
+        "tts_model_label": "Sarvam's latest TTS model",
+        "input_text": "<happy> अब मुझे थोड़ी राहत महसूस हो रही है।",
+        "reference_text": "अब मुझे थोड़ी राहत महसूस हो रही है।",
+        "tags": [
+          "<happy>"
+        ],
+        "tts_request_id": "20261225_29838b9d-2dcb-4531-9bc5-f99b4a427ae3",
+        "tts_warnings": [],
+        "tts_latency_ms": 1398,
+        "audio_ref": "aud_ad7a39e346d3",
+        "audio_mime": "audio/wav",
+        "audio_duration_ms": 2640,
+        "stt_request_id": "20261225_b4278461-ca5c-4ab0-a42a-cd488f83b787",
+        "stt_mode": "verbatim",
+        "stt_latency_ms": 1345,
+        "transcript": "अब मुझे थोड़ी राहत महसूस हो रही है",
+        "normalized_ref": "अब मुझे थोड़ी राहत महसूस हो रही है",
+        "normalized_hyp": "अब मुझे थोड़ी राहत महसूस हो रही है",
+        "wer": 0.0,
+        "cer": 0.0,
+        "checks": [
+          {
+            "name": "audio_sanity",
+            "pass": true,
+            "evidence": {
+              "is_valid_wav": true,
+              "bytes": 116468,
+              "duration_ms": 2640,
+              "chars_per_sec": 13.26,
+              "clip_ratio": 0.0,
+              "truncated_suspect": false
+            }
+          },
+          {
+            "name": "spoken_tag_leak",
+            "pass": true,
+            "evidence": {
+              "tags_checked": [
+                "<happy>"
+              ],
+              "found_tokens": [],
+              "transcript_excerpt": "अब मुझे थोड़ी राहत महसूस हो रही है"
+            }
+          },
+          {
+            "name": "tag_wellformed_input",
+            "pass": true,
+            "evidence": {
+              "valid_tags": [
+                "<happy>"
+              ],
+              "unknown_tags": []
+            }
+          },
+          {
+            "name": "wer_cer",
+            "pass": true,
+            "evidence": {
+              "wer": 0.0,
+              "cer": 0.0,
+              "threshold": 0.25
+            }
+          },
+          {
+            "name": "language_script_match",
+            "pass": true,
+            "evidence": {
+              "language": "hi-IN",
+              "expected_ratio": 1.0,
+              "letter_count": 17
+            }
+          },
+          {
+            "name": "warning_returned",
+            "pass": true,
+            "evidence": {
+              "warnings": []
+            }
+          }
+        ],
+        "judge": {
+          "used": false,
+          "model": "sarvam-prism",
+          "questions": [],
+          "verdict": "not_run",
+          "critique": "Audio emotion/tag delivery requires human listening review because Sarvam Prism is text-only.",
+          "latency_ms": 0,
+          "needs_human_review": true,
+          "control_probe_id": null
+        },
+        "stages": [
+          {
+            "stage": "tts",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 1398,
+            "upstream_status": 200,
+            "request_id": "20261225_29838b9d-2dcb-4531-9bc5-f99b4a427ae3",
+            "error_code": null
+          },
+          {
+            "stage": "stt",
+            "attempt": 1,
+            "status": "ok",
+            "latency_ms": 1345,
+            "upstream_status": 200,
+            "request_id": "20261225_b4278461-ca5c-4ab0-a42a-cd488f83b787",
+            "error_code": null
+          }
+        ],
+        "upstream_stage_latency_ms": {
+          "document_ai": null,
+          "llm_105b": 1823,
+          "mayura": null
+        },
+        "source": "recorded",
+        "cache_key": "afaab430b0e72008cd898787bea4f3931ee2e18110f124d7da2de850a6afff04",
+        "recorded_at": "2026-12-26T03:38:00+05:30",
+        "estimated_credits": 1.5,
+        "failure_taxonomy": [],
+        "severity": "none",
+        "app_version": "day1-dev"
+      },
+      "stage_latency_ms": {
+        "llm_105b": 1823,
+        "mayura": 0,
+        "tts": 1398,
+        "stt": 1345,
+        "prism": 0,
+        "total": 4566
+      },
+      "estimated_credits": 1.9,
+      "credits_remaining_estimated": 996.2
+    }
+  ]
+}

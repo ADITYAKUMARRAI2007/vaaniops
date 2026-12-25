@@ -35,5 +35,5 @@ def health() -> dict:
             "dubforge": "live" if can_live else "disabled",
             "caretone": "live" if can_live else "disabled",
         },
-        "recorded_presets": 0,
+        "recorded_presets": len(list((settings.repo_root / "presets" / "recorded").glob("*.json"))) if (settings.repo_root / "presets" / "recorded").exists() else 0,
     }

@@ -65,6 +65,20 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
     );
   }
 
+  async function handleLoadRecorded() {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const rec = await api.getRecordedPreset<DubForgeResponse>("dubforge_d2c_serum");
+      setResult(rec);
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded DubForge run.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleEstimate() {
     setError(null);
     try {
@@ -222,6 +236,9 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
             onClick={handleRunDub}
           >
             {loading ? `Dubbing ${langs.length} Language(s)...` : `Run Live DubForge (${langs.length} lang)`}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={loading} onClick={handleLoadRecorded}>
+            Load Verified Recorded Run (0 Credits)
           </button>
           <button type="button" className="btn btn-secondary" disabled={loading || langs.length === 0} onClick={handleEstimate}>
             Pre-Flight Credit Estimate (0 Credits)

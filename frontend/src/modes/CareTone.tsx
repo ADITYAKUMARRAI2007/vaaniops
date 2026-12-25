@@ -57,6 +57,20 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
     }
   }
 
+  async function handleLoadRecorded() {
+    if (loadingBrief) return;
+    setLoadingBrief(true);
+    setError(null);
+    try {
+      const rec = await api.getRecordedPreset<CareToneBriefResponse>("caretone_discharge_diabetes");
+      setBrief(rec);
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded CareTone run.");
+    } finally {
+      setLoadingBrief(false);
+    }
+  }
+
   async function handleGenerateBrief() {
     if (loadingBrief || !docText.trim()) return;
     setLoadingBrief(true);
@@ -166,6 +180,7 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
           />
         </div>
 
+        <div className="row">
         <button
           type="button"
           className="btn"
@@ -174,6 +189,10 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
         >
           {loadingBrief ? "Generating Grounded Voice Briefing..." : "Generate Live Mother-Tongue Briefing"}
         </button>
+        <button type="button" className="btn btn-secondary" disabled={loadingBrief} onClick={handleLoadRecorded}>
+          Load Verified Recorded Run (0 Credits)
+        </button>
+        </div>
       </div>
 
       {error && (

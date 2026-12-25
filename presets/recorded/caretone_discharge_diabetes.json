@@ -1,0 +1,192 @@
+{
+  "run_id": "run_7c4f77947164",
+  "source": "recorded",
+  "language": "hi-IN",
+  "voice": "aparna_hi_customer",
+  "briefing": "शांत रहें, मेटफॉर्मिन ५०० मिलीग्राम भोजन के बाद दो बार लें। शुगर ७० से कम हो तो तुरंत ER में जाएँ।",
+  "briefing_with_tags": "शांत रहें, मेटफॉर्मिन ५०० मिलीग्राम भोजन के बाद दो बार लें। शुगर ७० से कम हो तो तुरंत ER में जाएँ।",
+  "red_flags": [
+    "Sugar below 70",
+    "Visit ER if sugar below 70"
+  ],
+  "source_spans": [
+    "Take Metformin 500 mg twice daily after meals.",
+    "Visit ER if sugar below 70."
+  ],
+  "span_check": {
+    "name": "source_span_grounded",
+    "pass": true,
+    "evidence": {
+      "spans_checked": 2,
+      "missing": []
+    }
+  },
+  "grounding": {
+    "model": "sarvam-prism",
+    "request_id": null,
+    "p_yes": 0.9706,
+    "grounded_p_yes": 0.9706,
+    "no_invented_dosage_p_yes": 0.9652,
+    "verdict": "pass",
+    "needs_human_review": false,
+    "critique": "Sarvam Prism text grounding p=0.97, no_invented_dosage p=0.97. Prism is text-only; audio warmth/reassurance requires human listening review.",
+    "latency_ms": 1362
+  },
+  "disclaimer": "For understanding only. Follow your doctor's written instructions.",
+  "llm_request_id": "20261225_60dfa115-1030-4ba4-9079-f86ed447989f",
+  "probe": {
+    "probe_id": "prb_97a56e0cb95e",
+    "run_id": "run_7c4f77947164",
+    "mode": "caretone",
+    "timestamp": "2026-12-26T03:40:24+05:30",
+    "language": "hi-IN",
+    "voice": "aparna_hi_customer",
+    "tts_model_label": "Sarvam's latest TTS model",
+    "input_text": "शांत रहें, मेटफॉर्मिन ५०० मिलीग्राम भोजन के बाद दो बार लें। शुगर ७० से कम हो तो तुरंत ER में जाएँ।",
+    "reference_text": "शांत रहें, मेटफॉर्मिन ५०० मिलीग्राम भोजन के बाद दो बार लें। शुगर ७० से कम हो तो तुरंत ER में जाएँ।",
+    "tags": [],
+    "tts_request_id": "20261225_39db4315-fc77-4994-831a-ee12603376c7",
+    "tts_warnings": [],
+    "tts_latency_ms": 2564,
+    "audio_ref": "aud_65d5fe94342f",
+    "audio_mime": "audio/wav",
+    "audio_duration_ms": 7440,
+    "stt_request_id": "20261225_b3aeaf88-0dfd-405a-b003-3ce9d7b6585a",
+    "stt_mode": "verbatim",
+    "stt_latency_ms": 1224,
+    "transcript": "शांत रहें मेटफॉर्मिन पाँच सौ मिलीग्राम भोजन के बाद दो बार लें शुगर सत्तर से कम हो तो तुरंत ई आर में जाएँ।",
+    "normalized_ref": "शांत रहें मेटफॉर्मिन 500 मिलीग्राम भोजन के बाद 2 बार लें शुगर 70 से कम हो तो तुरंत er में जाएँ",
+    "normalized_hyp": "शांत रहें मेटफॉर्मिन 500 मिलीग्राम भोजन के बाद 2 बार लें शुगर 70 से कम हो तो तुरंत ई आर में जाएँ",
+    "wer": 0.0952,
+    "cer": 0.0405,
+    "checks": [
+      {
+        "name": "audio_sanity",
+        "pass": true,
+        "evidence": {
+          "is_valid_wav": true,
+          "bytes": 328148,
+          "duration_ms": 7440,
+          "chars_per_sec": 13.17,
+          "clip_ratio": 1e-05,
+          "truncated_suspect": false
+        }
+      },
+      {
+        "name": "spoken_tag_leak",
+        "pass": true,
+        "evidence": {
+          "tags_checked": [],
+          "found_tokens": [],
+          "transcript_excerpt": "शांत रहें मेटफॉर्मिन पाँच सौ मिलीग्राम भोजन के बाद दो बार लें शुगर सत्तर से कम हो तो तुरंत ई आर में जाएँ।"
+        }
+      },
+      {
+        "name": "tag_wellformed_input",
+        "pass": true,
+        "evidence": {
+          "valid_tags": [],
+          "unknown_tags": []
+        }
+      },
+      {
+        "name": "wer_cer",
+        "pass": true,
+        "evidence": {
+          "wer": 0.0952,
+          "cer": 0.0405,
+          "threshold": 0.25,
+          "transliteration_or_spoken_number_suspect": true
+        }
+      },
+      {
+        "name": "language_script_match",
+        "pass": true,
+        "evidence": {
+          "language": "hi-IN",
+          "expected_ratio": 1.0,
+          "letter_count": 49
+        }
+      },
+      {
+        "name": "warning_returned",
+        "pass": true,
+        "evidence": {
+          "warnings": []
+        }
+      },
+      {
+        "name": "source_span_grounded",
+        "pass": true,
+        "evidence": {
+          "spans_checked": 2,
+          "missing": []
+        }
+      }
+    ],
+    "judge": {
+      "used": true,
+      "model": "sarvam-prism",
+      "questions": [
+        {
+          "id": "grounded",
+          "type": "noul",
+          "p_yes": 0.9706
+        },
+        {
+          "id": "no_invented_dosage",
+          "type": "noul",
+          "p_yes": 0.9652
+        }
+      ],
+      "verdict": "pass",
+      "critique": "Sarvam Prism text grounding p=0.97, no_invented_dosage p=0.97. Prism is text-only; audio warmth/reassurance requires human listening review.",
+      "latency_ms": 1362,
+      "needs_human_review": true,
+      "control_probe_id": null
+    },
+    "stages": [
+      {
+        "stage": "tts",
+        "attempt": 1,
+        "status": "ok",
+        "latency_ms": 2564,
+        "upstream_status": 200,
+        "request_id": "20261225_39db4315-fc77-4994-831a-ee12603376c7",
+        "error_code": null
+      },
+      {
+        "stage": "stt",
+        "attempt": 1,
+        "status": "ok",
+        "latency_ms": 1224,
+        "upstream_status": 200,
+        "request_id": "20261225_b3aeaf88-0dfd-405a-b003-3ce9d7b6585a",
+        "error_code": null
+      }
+    ],
+    "upstream_stage_latency_ms": {
+      "document_ai": null,
+      "llm_105b": 1013,
+      "mayura": null
+    },
+    "source": "recorded",
+    "cache_key": "f817ecf1c04e81c92c3f200332cd66cde8db05e03bb3014f79cf4a7f911905bb",
+    "recorded_at": "2026-12-26T03:38:00+05:30",
+    "estimated_credits": 1.5,
+    "failure_taxonomy": [],
+    "severity": "none",
+    "app_version": "day1-dev"
+  },
+  "stage_latency_ms": {
+    "llm_105b": 1013,
+    "mayura": 0,
+    "tts": 2564,
+    "stt": 1224,
+    "prism": 1362,
+    "total": 6163
+  },
+  "estimated_credits": 2.1,
+  "credits_remaining_estimated": 989.0,
+  "recorded_at": "2026-12-26T03:38:00+05:30"
+}
