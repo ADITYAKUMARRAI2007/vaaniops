@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiClientError, EmpathCallTurnResponse, Preset, PresetsResponse } from "../api";
 import { SourceBadge } from "../components/SourceBadge";
+import { VoiceRecorder } from "../components/VoiceRecorder";
 
 interface Props {
   presetsData: PresetsResponse | null;
@@ -339,16 +340,12 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
                 {loading ? "Evaluating & Generating Next Turn..." : "Send Agent Reply (Live)"}
               </button>
             </div>
-            <label style={{ margin: 0, cursor: "pointer" }}>
-              <span className="pill">{transcribing ? "Transcribing..." : "Optional: Upload Audio Reply (Saaras STT)"}</span>
-              <input
-                type="file"
-                accept="audio/*"
-                style={{ display: "none" }}
-                disabled={loading || transcribing}
-                onChange={handleAudioUpload}
-              />
-            </label>
+            <VoiceRecorder
+              language="hi-IN"
+              disabled={loading}
+              onTranscript={(t) => setAgentReply(t)}
+              onError={(msg) => setError(msg)}
+            />
           </div>
         </div>
       )}

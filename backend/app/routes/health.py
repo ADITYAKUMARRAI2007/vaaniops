@@ -33,7 +33,7 @@ def health() -> dict:
         "modes": {
             "empathcall": "live" if can_live else "disabled",
             "dubforge": "live" if can_live else "disabled",
-            "caretone": "day2_scaffold",
+            "caretone": "live" if can_live else "disabled",
         },
         "recorded_presets": 0,
     }

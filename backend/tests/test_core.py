@@ -131,8 +131,12 @@ def test_api_health_presets_scaffolds_and_export() -> None:
         assert r_dub_batch.status_code == 400
         assert r_dub_batch.json()["error_code"] == "BATCH_TOO_LARGE"
 
-        r_care = client.post("/api/caretone/brief", json={})
-        assert r_care.status_code == 501
+        r_doc = client.post("/api/documents/ingest", data={"mode": "caretone", "language": "en-IN", "text": "Take Metformin 500 mg after meals. Price ₹499 SKU GR-VC-30."})
+        assert r_doc.status_code == 200
+        doc_body = r_doc.json()
+        assert doc_body["document_id"].startswith("doc_")
+        assert "₹499" in doc_body["detected_entities"]["inr_prices"]
+        assert "GR-VC-30" in doc_body["detected_entities"]["skus"]
 
         r_exp = client.post("/api/reports/export", json={"format": "both", "include_passed": True})
         assert r_exp.status_code == 200

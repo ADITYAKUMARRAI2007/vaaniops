@@ -66,7 +66,7 @@ export function App() {
           className={`tab-btn ${activeTab === "caretone" ? "active" : ""}`}
           onClick={() => setActiveTab("caretone")}
         >
-          CareTone (Day 2)
+          CareTone (Live)
         </button>
       </nav>
 
@@ -75,7 +75,7 @@ export function App() {
           <EmpathCall presetsData={presets} onTurnComplete={refreshAll} />
         )}
         {activeTab === "dubforge" && <DubForge presetsData={presets} onRunComplete={refreshAll} />}
-        {activeTab === "caretone" && <CareTone />}
+        {activeTab === "caretone" && <CareTone presetsData={presets} onRunComplete={refreshAll} />}
       </main>
 
       <TelemetryDrawer traces={traces} onRefresh={refreshAll} />

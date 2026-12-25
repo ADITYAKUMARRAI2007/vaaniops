@@ -47,6 +47,22 @@ class TranslateResult:
 
 
 @dataclass
+class PrismResult:
+    answers: dict[str, float]
+    request_id: str | None
+    latency_ms: int
+
+
+@dataclass
+class DocParseResult:
+    text: str
+    pages: int
+    job_id: str | None
+    request_id: str | None
+    latency_ms: int
+
+
+@dataclass
 class SttResult:
     transcript: str
     language_code: str | None
@@ -360,6 +376,155 @@ def translate_text(
     return TranslateResult(
         translated_text=sanitize_text(translated),
         source_language_code=src_lang,
+        request_id=sanitize_text(req_id) if req_id else None,
+        latency_ms=latency_ms,
+    )
+
+
+def prism_decide(
+    *,
+    state: dict[str, Any],
+    questions: dict[str, dict[str, Any]],
+) -> PrismResult:
+    """Call sarvam-prism via client.decisions.create for calibrated binary (noul) probabilities."""
+    client = _make_client(timeout=35.0)
+    t0 = time.perf_counter()
+    try:
+        resp = client.decisions.create(
+            model="sarvam-prism",
+            state=state,
+            questions=questions,
+            request_options={"max_retries": 0},
+        )
+    except ApiError as exc:
+        raise _map_api_error(exc, "sarvam-prism") from exc
+    except Exception as exc:
+        raise AppError(
+            "UPSTREAM_ERROR",
+            f"Sarvam Prism call failed: {sanitize_text(str(exc))}",
+            status_code=502,
+            retryable=True,
+        ) from exc
+
+    latency_ms = int(round((time.perf_counter() - t0) * 1000))
+    answers_out: dict[str, float] = {}
+    raw_answers = getattr(resp, "answers", None) or {}
+    if isinstance(raw_answers, dict):
+        for q_id, ans_obj in raw_answers.items():
+            val = getattr(ans_obj, "noul", None)
+            if val is None and isinstance(ans_obj, dict):
+                val = ans_obj.get("noul")
+            if val is not None:
+                answers_out[q_id] = round(float(val), 4)
+
+    req_id = getattr(resp, "request_id", None) or getattr(resp, "id", None)
+    return PrismResult(
+        answers=answers_out,
+        request_id=sanitize_text(req_id) if req_id else None,
+        latency_ms=latency_ms,
+    )
+
+
+def doc_ai_parse_pdf(
+    *,
+    pdf_bytes: bytes,
+    filename: str = "document.pdf",
+    language: str = "en-IN",
+    max_wait_s: float = 25.0,
+) -> DocParseResult:
+    """Call Sarvam Document AI parse -> get_status -> get_results for a PDF."""
+    client = _make_client(timeout=45.0)
+    t0 = time.perf_counter()
+    try:
+        start_resp = client.doc_ai.parse(
+            file=[(filename, pdf_bytes, "application/pdf")],
+            language=language,
+            output_format="md",
+            request_options={"max_retries": 0},
+        )
+    except ApiError as exc:
+        err = _map_api_error(exc, "doc-ai-parse")
+        raise AppError(
+            "DOC_PARSE_FAILED",
+            f"Document AI parse rejected: {err.message}",
+            status_code=422,
+            retryable=False,
+            request_id=err.request_id,
+        ) from exc
+    except Exception as exc:
+        raise AppError(
+            "DOC_PARSE_FAILED",
+            f"Document AI parse failed: {sanitize_text(str(exc))}",
+            status_code=422,
+            retryable=True,
+        ) from exc
+
+    job_id = getattr(start_resp, "job_id", None) or getattr(start_resp, "id", None)
+    req_id = getattr(start_resp, "request_id", None)
+    if not job_id:
+        raise AppError("DOC_PARSE_FAILED", "Document AI did not return a job_id.", status_code=422)
+
+    deadline = time.perf_counter() + max_wait_s
+    final_status = "pending"
+    while time.perf_counter() < deadline:
+        st = client.doc_ai.get_status(job_id, request_options={"max_retries": 0})
+        final_status = str(getattr(st, "status", "") or getattr(st, "state", "")).lower()
+        if final_status in ("completed", "succeeded", "done", "success"):
+            break
+        if final_status in ("failed", "error", "cancelled", "rejected"):
+            raise AppError(
+                "DOC_PARSE_FAILED",
+                f"Document AI job '{job_id}' ended with status '{final_status}'.",
+                status_code=422,
+                request_id=req_id,
+            )
+        time.sleep(1.0)
+
+    if final_status not in ("completed", "succeeded", "done", "success"):
+        raise AppError(
+            "UPSTREAM_TIMEOUT",
+            f"Document AI job '{job_id}' did not complete within {int(max_wait_s)}s (last status: {final_status}).",
+            status_code=504,
+            retryable=True,
+            request_id=req_id,
+        )
+
+    try:
+        res = client.doc_ai.get_results(job_id, format="json", request_options={"max_retries": 0})
+    except ApiError as exc:
+        err = _map_api_error(exc, "doc-ai-results")
+        raise AppError("DOC_PARSE_FAILED", f"Document AI get_results failed: {err.message}", status_code=422, request_id=err.request_id) from exc
+    except Exception as exc:
+        raise AppError("DOC_PARSE_FAILED", f"Document AI get_results error: {sanitize_text(str(exc))}", status_code=422, request_id=req_id) from exc
+
+    extracted_chunks: list[str] = []
+    pages_count = 1
+    docs_obj = getattr(res, "documents", None)
+    if isinstance(docs_obj, list) and docs_obj:
+        pages_count = 0
+        for doc in docs_obj:
+            doc_pages = getattr(doc, "pages", None) or []
+            pages_count += len(doc_pages) or int(getattr(doc, "page_count", 1) or 1)
+            for pg in doc_pages:
+                blocks = getattr(pg, "blocks", None) or []
+                if blocks:
+                    for blk in blocks:
+                        btxt = getattr(blk, "text", None) or getattr(blk, "content", None) or (blk.get("text") if isinstance(blk, dict) else None)
+                        if isinstance(btxt, str) and btxt.strip():
+                            extracted_chunks.append(btxt.strip())
+                else:
+                    ptxt = getattr(pg, "text", None) or getattr(pg, "markdown", None)
+                    if isinstance(ptxt, str) and ptxt.strip():
+                        extracted_chunks.append(ptxt.strip())
+    if not extracted_chunks:
+        dumped = res.model_dump() if hasattr(res, "model_dump") else {}
+        extracted_chunks.append(json.dumps(dumped, ensure_ascii=False)[:4000])
+
+    latency_ms = int(round((time.perf_counter() - t0) * 1000))
+    return DocParseResult(
+        text=sanitize_text("\n\n".join(extracted_chunks)),
+        pages=pages_count,
+        job_id=sanitize_text(str(job_id)),
         request_id=sanitize_text(req_id) if req_id else None,
         latency_ms=latency_ms,
     )

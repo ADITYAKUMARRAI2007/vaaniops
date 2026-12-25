@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.core.errors import AppError
 from app.core.sanitize import sanitize_text, warn_if_tts_model_unset
-from app.routes import audio, caretone, dubforge, empathcall, health, presets, reports, traces
+from app.routes import audio, caretone, documents, dubforge, empathcall, health, presets, reports, traces
 from app.store.db import init_db
 
 
@@ -68,6 +68,7 @@ async def handle_unexpected_error(_: Request, exc: Exception):
 
 app.include_router(health.router)
 app.include_router(presets.router)
+app.include_router(documents.router)
 app.include_router(empathcall.router)
 app.include_router(dubforge.router)
 app.include_router(caretone.router)

@@ -145,6 +145,68 @@ export interface DubForgeResponse {
   credits_remaining_estimated: number;
 }
 
+export interface DocumentIngestResponse {
+  document_id: string;
+  mode: string;
+  pages: number;
+  text: string;
+  truncated: boolean;
+  detected_entities: { brands: string[]; skus: string[]; inr_prices: string[] };
+  job_id: string | null;
+  stage_latency_ms: { document_ai: number };
+  source: string;
+  estimated_credits: number;
+}
+
+export interface PrismGrounding {
+  model: string;
+  request_id: string | null;
+  p_yes: number;
+  grounded_p_yes: number;
+  no_invented_dosage_p_yes: number;
+  verdict: string;
+  needs_human_review: boolean;
+  critique: string;
+  latency_ms: number;
+  span_check_pass?: boolean;
+}
+
+export interface CareToneBriefResponse {
+  run_id: string;
+  source: "live" | "cached" | "recorded";
+  language: string;
+  voice: string;
+  briefing: string;
+  briefing_with_tags: string;
+  red_flags: string[];
+  source_spans: string[];
+  span_check: CheckResult;
+  grounding: PrismGrounding;
+  disclaimer: string;
+  llm_request_id: string | null;
+  probe: ProbeTrace;
+  stage_latency_ms: { llm_105b: number; mayura: number; tts: number; stt: number; prism: number; total: number };
+  estimated_credits: number;
+  credits_remaining_estimated: number;
+}
+
+export interface CareToneQaResponse {
+  run_id: string;
+  source: "live" | "cached" | "recorded";
+  question_text: string;
+  answer: string;
+  answer_language: string;
+  in_document: boolean;
+  source_spans: string[];
+  grounding: PrismGrounding;
+  disclaimer: string;
+  llm_request_id: string | null;
+  probe: ProbeTrace | null;
+  stage_latency_ms: { llm_105b: number; prism: number; tts: number; stt: number; total: number };
+  estimated_credits: number;
+  credits_remaining_estimated: number;
+}
+
 export interface TraceListItem {
   probe_id: string;
   run_id: string;
@@ -275,6 +337,43 @@ export const api = {
     }>("/api/dubforge/dub", {
       method: "POST",
       body: JSON.stringify({ target_languages: targetLanguages, estimate_only: true }),
+    }),
+  ingestDocument: async (opts: { mode: "empathcall" | "dubforge" | "caretone"; language: string; file?: File; text?: string }): Promise<DocumentIngestResponse> => {
+    const fd = new FormData();
+    fd.append("mode", opts.mode);
+    fd.append("language", opts.language);
+    if (opts.file) fd.append("file", opts.file);
+    if (opts.text) fd.append("text", opts.text);
+    const res = await fetch("/api/documents/ingest", {
+      method: "POST",
+      credentials: "same-origin",
+      body: fd,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new ApiClientError(res.status, data as ApiErrorShape);
+    return data as DocumentIngestResponse;
+  },
+  runCareToneBrief: (body: {
+    preset_id: string | null;
+    document_id?: string | null;
+    document_text?: string | null;
+    language: string;
+  }) =>
+    requestJson<CareToneBriefResponse>("/api/caretone/brief", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  runCareToneQa: (body: {
+    preset_id: string | null;
+    document_id?: string | null;
+    document_text?: string | null;
+    language: string;
+    question_text: string;
+    speak_answer?: boolean;
+  }) =>
+    requestJson<CareToneQaResponse>("/api/caretone/qa", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
   transcribeAudio: async (file: File, language: string): Promise<{ transcript: string; stt_request_id: string; stt_latency_ms: number }> => {
     const fd = new FormData();
