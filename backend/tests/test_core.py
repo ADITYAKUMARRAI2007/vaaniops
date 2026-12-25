@@ -127,8 +127,9 @@ def test_api_health_presets_scaffolds_and_export() -> None:
         assert r_est.status_code == 200
         assert r_est.json()["estimate"]["tts_calls"] == 2
 
-        r_dub_live = client.post("/api/dubforge/dub", json={"estimate_only": False, "target_languages": ["hi-IN"]})
-        assert r_dub_live.status_code == 501
+        r_dub_batch = client.post("/api/dubforge/dub", json={"estimate_only": True, "target_languages": ["hi-IN", "ta-IN", "bn-IN", "te-IN", "mr-IN"]})
+        assert r_dub_batch.status_code == 400
+        assert r_dub_batch.json()["error_code"] == "BATCH_TOO_LARGE"
 
         r_care = client.post("/api/caretone/brief", json={})
         assert r_care.status_code == 501
@@ -138,3 +139,46 @@ def test_api_health_presets_scaffolds_and_export() -> None:
         exp = r_exp.json()
         assert "markdown" in exp and "json" in exp
         assert "Sarvam's latest TTS model" in exp["markdown"]
+
+
+def test_dubforge_checks_and_hindi_numeral_taxonomy() -> None:
+    from app.pipeline.checks import (
+        check_brand_name_preserved,
+        check_inr_price_preserved,
+        check_sku_preserved,
+        check_wer_cer,
+        derive_taxonomy_and_severity,
+    )
+    from app.pipeline.normalize import extract_numbers, hindi_number_words_to_digits
+
+    assert hindi_number_words_to_digits("चौदह हज़ार पाँच सौ रुपये") == "14500 रुपये"
+    assert 499 in extract_numbers("अब सिर्फ चार सौ निन्यानबे रुपये में")
+
+    assert check_brand_name_preserved(["GlowRoot"], "मिलिए GlowRoot Vitamin-C Serum से")["pass"] is True
+    assert check_brand_name_preserved(["GlowRoot"], "मिलिए ग्लोरूट सीरम से")["pass"] is True
+    assert check_sku_preserved(["GR-VC-30"], "SKU GR VC 30 अभी उपलब्ध है")["pass"] is True
+    assert check_inr_price_preserved(["₹499"], "अब सिर्फ चार सौ निन्यानबे रुपये में")["pass"] is True
+    assert check_inr_price_preserved(["₹499"], "अब सिर्फ 999 रुपये में")["pass"] is False
+
+    # Red-Team polish #2: spoken Hindi numbers / Latin->Devanagari transliteration maps to stt_suspect, not word_drop
+    wer_translit = check_wer_cer(
+        0.55,
+        0.60,
+        reference_text="मुझे 14500 का unauthorized UPI debit दिखा",
+        transcript="मुझे चौदह हज़ार पाँच सौ का अनऑथराइज़्ड यू पी आई डेबिट दिखा",
+    )
+    tax, sev = derive_taxonomy_and_severity([wer_translit])
+    assert "stt_suspect" in tax
+    assert "word_drop" not in tax
+    assert sev == "low"
+
+    # Genuine word drop (same script, no transliteration) still maps to word_drop
+    wer_drop = check_wer_cer(
+        0.60,
+        0.55,
+        reference_text="अब मुझे थोड़ी राहत महसूस हो रही है",
+        transcript="अब मुझे राहत है",
+    )
+    tax2, sev2 = derive_taxonomy_and_severity([wer_drop])
+    assert "word_drop" in tax2
+    assert sev2 == "medium"

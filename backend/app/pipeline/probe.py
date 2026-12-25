@@ -76,6 +76,7 @@ def run_probe(
     stt_mode: str = "verbatim",
     upstream_stage_latency_ms: dict[str, int | None] | None = None,
     use_cache: bool = True,
+    extra_checks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     lang = validate_language(language)
     spk = validate_voice(voice, settings.sarvam_tts_speaker_default)
@@ -166,10 +167,12 @@ def run_probe(
         check_audio_sanity(tts_res.audio_bytes, tts_res.duration_ms, reference_text),
         check_spoken_tag_leak(valid_tags, reference_text, stt_res.transcript),
         check_tag_wellformed(cleaned_input),
-        check_wer_cer(wer, cer),
+        check_wer_cer(wer, cer, reference_text=reference_text, transcript=stt_res.transcript),
         check_language_script_match(lang, stt_res.transcript),
         check_warning_returned(tts_res.warnings),
     ]
+    if extra_checks:
+        checks.extend(extra_checks)
     taxonomy, severity = derive_taxonomy_and_severity(checks)
 
     has_tags = len(valid_tags) > 0

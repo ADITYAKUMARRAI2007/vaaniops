@@ -59,7 +59,7 @@ export function App() {
           className={`tab-btn ${activeTab === "dubforge" ? "active" : ""}`}
           onClick={() => setActiveTab("dubforge")}
         >
-          DubForge (Day 2)
+          DubForge (Live)
         </button>
         <button
           type="button"
@@ -74,7 +74,7 @@ export function App() {
         {activeTab === "empathcall" && (
           <EmpathCall presetsData={presets} onTurnComplete={refreshAll} />
         )}
-        {activeTab === "dubforge" && <DubForge />}
+        {activeTab === "dubforge" && <DubForge presetsData={presets} onRunComplete={refreshAll} />}
         {activeTab === "caretone" && <CareTone />}
       </main>
 

@@ -19,17 +19,49 @@ ALLOWED_LANGUAGES = {
     "te-IN",
 }
 
+DEFAULT_SPEAKER_BY_LANG: dict[str, str] = {
+    "hi-IN": "aparna_hi_customer",
+    "en-IN": "shubh_en_narration_gentle",
+    "ta-IN": "aravind_ta_ads",
+    "bn-IN": "arnab_bn_conversation",
+    "te-IN": "kavitha_te_conversation",
+    "mr-IN": "ishita_mr_conversational",
+    "gu-IN": "bhavik_gu_conversation",
+    "kn-IN": "chaitra_kn_conversation",
+    "ml-IN": "anagha_ml_companion",
+    "pa-IN": "anand_pa_conversation",
+    "od-IN": "aparna_hi_customer",
+}
+
 ALLOWED_SPEAKERS = {
     "aparna_hi_customer",
     "rahul_hi_conversational",
     "kavya_hi_conversational",
     "ishita_hi_banking",
+    "ishita_hi_ads",
     "kabir_hi_conversational",
     "aayan_hi_conversational",
     "amit_hi_conversational",
     "shubh_en_narration_gentle",
     "ishita_en_customer",
     "dev_en_conversational",
+    "aravind_ta_ads",
+    "arun_ta_customer",
+    "gokul_ta_narration",
+    "arnab_bn_conversation",
+    "roopa_bn_conversational",
+    "kavitha_te_conversation",
+    "bindu_te_customer",
+    "ishita_mr_conversational",
+    "nilesh_mr_conversation",
+    "bhavik_gu_conversation",
+    "pooja_gu_customer",
+    "chaitra_kn_conversation",
+    "darshan_kn_customer",
+    "anagha_ml_companion",
+    "sreejith_ml_customer",
+    "anand_pa_conversation",
+    "anand_pa_customer",
 }
 
 EMOTION_TAGS = {
@@ -57,6 +89,8 @@ MAX_TTS_CHARS = 500
 RECOMMENDED_TTS_CHARS = 450
 MAX_SCENARIO_CHARS = 1000
 MAX_AGENT_REPLY_CHARS = 800
+MAX_DUB_SCRIPT_CHARS = 2000
+MAX_DUB_LANGUAGES = 4
 
 _TAG_TOKEN_RE = re.compile(r"<[^<>\s]{1,24}>|\[[^\[\]\s]{1,24}\]")
 
@@ -93,6 +127,10 @@ def validate_voice(voice: str | None, fallback: str) -> str:
             retryable=False,
         )
     return chosen
+
+
+def default_speaker_for_language(language: str, fallback: str) -> str:
+    return DEFAULT_SPEAKER_BY_LANG.get(language, fallback)
 
 
 def validate_tts_text(text: str) -> str:

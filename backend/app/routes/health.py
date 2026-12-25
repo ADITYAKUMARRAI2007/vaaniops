@@ -32,7 +32,7 @@ def health() -> dict:
         "credits": get_credit_summary(),
         "modes": {
             "empathcall": "live" if can_live else "disabled",
-            "dubforge": "day2_scaffold",
+            "dubforge": "live" if can_live else "disabled",
             "caretone": "day2_scaffold",
         },
         "recorded_presets": 0,

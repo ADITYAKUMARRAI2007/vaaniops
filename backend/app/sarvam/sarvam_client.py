@@ -39,6 +39,14 @@ class TtsResult:
 
 
 @dataclass
+class TranslateResult:
+    translated_text: str
+    source_language_code: str | None
+    request_id: str | None
+    latency_ms: int
+
+
+@dataclass
 class SttResult:
     transcript: str
     language_code: str | None
@@ -312,6 +320,46 @@ def stt_transcribe(
     return SttResult(
         transcript=sanitize_text(transcript),
         language_code=lang,
+        request_id=sanitize_text(req_id) if req_id else None,
+        latency_ms=latency_ms,
+    )
+
+
+def translate_text(
+    *,
+    text: str,
+    source_language_code: str,
+    target_language_code: str,
+) -> TranslateResult:
+    """Call Mayura v1 Translate."""
+    client = _make_client(timeout=45.0)
+    t0 = time.perf_counter()
+    try:
+        resp = client.text.translate(
+            input=text,
+            source_language_code=source_language_code,
+            target_language_code=target_language_code,
+            model="mayura:v1",
+            request_options={"max_retries": 0},
+        )
+    except ApiError as exc:
+        raise _map_api_error(exc, "mayura-translate") from exc
+    except Exception as exc:
+        raise AppError(
+            "UPSTREAM_ERROR",
+            f"Mayura translate call failed: {sanitize_text(str(exc))}",
+            status_code=502,
+            retryable=True,
+        ) from exc
+
+    latency_ms = int(round((time.perf_counter() - t0) * 1000))
+    req_id = getattr(resp, "request_id", None)
+    translated = getattr(resp, "translated_text", "") or ""
+    src_lang = getattr(resp, "source_language_code", source_language_code)
+
+    return TranslateResult(
+        translated_text=sanitize_text(translated),
+        source_language_code=src_lang,
         request_id=sanitize_text(req_id) if req_id else None,
         latency_ms=latency_ms,
     )

@@ -116,6 +116,35 @@ export interface EmpathCallTurnResponse {
   credits_remaining_estimated: number;
 }
 
+export interface DubForgeLangResult {
+  language: string;
+  voice: string;
+  translated_script: string;
+  translate_request_id: string | null;
+  translate_latency_ms: number;
+  translate_source: string;
+  probe: ProbeTrace;
+  qa: {
+    placeholder_survived: CheckResult;
+    brand_name_preserved: CheckResult;
+    sku_preserved: CheckResult;
+    inr_price_preserved: CheckResult;
+    spoken_tag_leak: CheckResult;
+  };
+  export_ready: boolean;
+}
+
+export interface DubForgeResponse {
+  run_id: string;
+  source: "live" | "cached" | "recorded";
+  adapted_script: string;
+  protected_terms: { brands: string[]; skus: string[]; inr_prices: string[] };
+  results: DubForgeLangResult[];
+  stage_latency_ms: { llm_105b: number; mayura: number; tts: number; stt: number; prism: number; total: number };
+  estimated_credits: number;
+  credits_remaining_estimated: number;
+}
+
 export interface TraceListItem {
   probe_id: string;
   run_id: string;
@@ -216,6 +245,20 @@ export const api = {
     requestJson<ExportReportResponse>("/api/reports/export", {
       method: "POST",
       body: JSON.stringify({ format, include_passed: includePassed }),
+    }),
+  runDubForge: (body: {
+    preset_id: string | null;
+    document_id?: string | null;
+    script?: string | null;
+    source_language: string;
+    target_languages: string[];
+    direction_tags: string[];
+    protected_terms: { brands: string[]; skus: string[]; inr_prices: string[] };
+    stt_mode: "codemix" | "verbatim";
+  }) =>
+    requestJson<DubForgeResponse>("/api/dubforge/dub", {
+      method: "POST",
+      body: JSON.stringify({ ...body, estimate_only: false }),
     }),
   estimateDubForge: (targetLanguages: string[]) =>
     requestJson<{

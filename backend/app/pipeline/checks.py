@@ -7,8 +7,12 @@ import wave
 from typing import Any
 
 from app.core.validate import extract_tags
+from app.pipeline.normalize import (
+    extract_numbers,
+    has_latin_to_indic_transliteration,
+    normalize_for_comparison,
+)
 
-# Words that indicate an emotion/sound tag was literally spoken aloud by TTS
 _SPOKEN_TAG_LEAK_WORDS: dict[str, list[str]] = {
     "<happy>": ["happy", "हैप्पी", "हॅपी"],
     "<sad>": ["sad", "सैड"],
@@ -27,7 +31,7 @@ _SPOKEN_TAG_LEAK_WORDS: dict[str, list[str]] = {
 _BRACKET_WORDS = ["bracket", "angle bracket", "square bracket", "ब्रैकेट"]
 
 _SCRIPT_RANGES: dict[str, tuple[int, int]] = {
-    "hi-IN": (0x0900, 0x097F),  # Devanagari
+    "hi-IN": (0x0900, 0x097F),
     "mr-IN": (0x0900, 0x097F),
     "bn-IN": (0x0980, 0x09FF),
     "pa-IN": (0x0A00, 0x0A7F),
@@ -37,6 +41,13 @@ _SCRIPT_RANGES: dict[str, tuple[int, int]] = {
     "te-IN": (0x0C00, 0x0C7F),
     "kn-IN": (0x0C80, 0x0CFF),
     "ml-IN": (0x0D00, 0x0D7F),
+}
+
+# Common transliteration hints for curated brands
+_BRAND_VARIANTS: dict[str, list[str]] = {
+    "glowroot": ["glowroot", "glow root", "ग्लोरूट", "ग्लो रूट", "க்ளோரூட்", "গ্লোরুট"],
+    "vaaniops": ["vaaniops", "vaani ops", "वाणीऑप्स", "वाणी ऑप्स"],
+    "sarvam": ["sarvam", "सर्वम", "सर्वम्", "சர்வம்", "সর্বম"],
 }
 
 
@@ -83,7 +94,6 @@ def check_spoken_tag_leak(tags: list[str], reference_text: str, transcript: str)
     for tag in tags:
         candidates = _SPOKEN_TAG_LEAK_WORDS.get(tag, [])
         for word in candidates:
-            # Skip if the word genuinely appeared in the reference text itself
             if word in ref_lower:
                 continue
             pattern = r"(?<!\w)" + re.escape(word) + r"(?!\w)"
@@ -120,7 +130,14 @@ def check_tag_wellformed(input_text: str) -> dict[str, Any]:
     }
 
 
-def check_wer_cer(wer: float, cer: float, threshold: float = 0.25) -> dict[str, Any]:
+def check_wer_cer(
+    wer: float,
+    cer: float,
+    reference_text: str = "",
+    transcript: str = "",
+    threshold: float = 0.25,
+) -> dict[str, Any]:
+    translit_suspect = has_latin_to_indic_transliteration(reference_text, transcript)
     return {
         "name": "wer_cer",
         "pass": wer <= threshold,
@@ -128,6 +145,7 @@ def check_wer_cer(wer: float, cer: float, threshold: float = 0.25) -> dict[str, 
             "wer": wer,
             "cer": cer,
             "threshold": threshold,
+            "transliteration_or_spoken_number_suspect": translit_suspect,
         },
     }
 
@@ -150,8 +168,8 @@ def check_language_script_match(language: str, transcript: str) -> dict[str, Any
         matched = len(letters)
 
     ratio = round(matched / len(letters), 3)
-    # Allow code-mixed terms (UPI, ID, OTP, SMS) in hi-IN by requiring >= 0.45 native script
-    passed = ratio >= (0.45 if language != "en-IN" else 0.70)
+    # In codemix mode brands/SKUs stay Latin, so >= 0.35 native script is reasonable for Indic ads
+    passed = ratio >= (0.35 if language != "en-IN" else 0.70)
     return {
         "name": "language_script_match",
         "pass": passed,
@@ -168,6 +186,80 @@ def check_warning_returned(tts_warnings: list[str]) -> dict[str, Any]:
         "name": "warning_returned",
         "pass": len(tts_warnings) == 0,
         "evidence": {"warnings": tts_warnings},
+    }
+
+
+def check_placeholder_survived(expected_terms: list[str], translated_text: str) -> dict[str, Any]:
+    missing = [t for t in expected_terms if t and t.lower() not in translated_text.lower()]
+    return {
+        "name": "placeholder_survived",
+        "pass": len(missing) == 0,
+        "evidence": {"expected": expected_terms, "missing": missing},
+    }
+
+
+def check_brand_name_preserved(brands: list[str], transcript: str) -> dict[str, Any]:
+    if not brands:
+        return {"name": "brand_name_preserved", "pass": True, "evidence": {"brands": [], "missing": []}}
+    norm_hyp = normalize_for_comparison(transcript)
+    compact_hyp = norm_hyp.replace(" ", "")
+    missing: list[str] = []
+    matched: list[str] = []
+    for brand in brands:
+        b_norm = normalize_for_comparison(brand)
+        variants = set(_BRAND_VARIANTS.get(b_norm.replace(" ", ""), []))
+        variants.add(b_norm)
+        variants.add(b_norm.replace(" ", ""))
+        if any(v and (v in norm_hyp or v.replace(" ", "") in compact_hyp) for v in variants):
+            matched.append(brand)
+        else:
+            missing.append(brand)
+    return {
+        "name": "brand_name_preserved",
+        "pass": len(missing) == 0,
+        "evidence": {"brands": brands, "matched": matched, "missing": missing},
+    }
+
+
+def check_sku_preserved(skus: list[str], transcript: str) -> dict[str, Any]:
+    if not skus:
+        return {"name": "sku_preserved", "pass": True, "evidence": {"skus": [], "missing": []}}
+    norm_hyp = normalize_for_comparison(transcript)
+    compact_hyp = re.sub(r"[^a-z0-9]", "", norm_hyp)
+    missing: list[str] = []
+    matched: list[str] = []
+    for sku in skus:
+        parts = [p for p in re.split(r"[^A-Za-z0-9]+", sku.lower()) if p]
+        compact_sku = "".join(parts)
+        # Match either full compact alphanumeric or every sub-token (digits/letters) in transcript
+        if compact_sku and (compact_sku in compact_hyp or all(p in norm_hyp or p in compact_hyp for p in parts)):
+            matched.append(sku)
+        else:
+            missing.append(sku)
+    return {
+        "name": "sku_preserved",
+        "pass": len(missing) == 0,
+        "evidence": {"skus": skus, "matched": matched, "missing": missing},
+    }
+
+
+def check_inr_price_preserved(inr_prices: list[str], transcript: str) -> dict[str, Any]:
+    if not inr_prices:
+        return {"name": "inr_price_preserved", "pass": True, "evidence": {"expected_values": [], "parsed_values": []}}
+    expected_vals: list[int] = []
+    for p in inr_prices:
+        expected_vals.extend(extract_numbers(p))
+    parsed_vals = extract_numbers(transcript)
+    missing = [v for v in expected_vals if v not in parsed_vals]
+    return {
+        "name": "inr_price_preserved",
+        "pass": len(missing) == 0,
+        "evidence": {
+            "expected_prices": inr_prices,
+            "expected_values": expected_vals,
+            "parsed_values": parsed_vals,
+            "missing_values": missing,
+        },
     }
 
 
@@ -189,9 +281,25 @@ def derive_taxonomy_and_severity(checks: list[dict[str, Any]]) -> tuple[list[str
     if leak and not leak["pass"]:
         taxonomy.append("spoken_tag_leak")
 
+    brand = by_name.get("brand_name_preserved")
+    if brand and not brand["pass"]:
+        taxonomy.append("brand_mangled")
+
+    sku = by_name.get("sku_preserved")
+    if sku and not sku["pass"]:
+        taxonomy.append("sku_mangled")
+
+    price = by_name.get("inr_price_preserved")
+    if price and not price["pass"]:
+        taxonomy.append("price_mangled")
+
     wer_chk = by_name.get("wer_cer")
     if wer_chk and not wer_chk["pass"]:
-        taxonomy.append("word_drop")
+        # Red-Team polish #2: distinguish spoken-form Hindi numbers & Latin->Indic transliteration from genuine word_drop
+        if wer_chk.get("evidence", {}).get("transliteration_or_spoken_number_suspect"):
+            taxonomy.append("stt_suspect")
+        else:
+            taxonomy.append("word_drop")
 
     script_chk = by_name.get("language_script_match")
     if script_chk and not script_chk["pass"]:
@@ -203,11 +311,11 @@ def derive_taxonomy_and_severity(checks: list[dict[str, Any]]) -> tuple[list[str
 
     if "empty_audio" in taxonomy:
         severity = "critical"
-    elif "spoken_tag_leak" in taxonomy or "truncated_audio" in taxonomy:
+    elif any(t in taxonomy for t in ("spoken_tag_leak", "truncated_audio", "price_mangled", "brand_mangled", "sku_mangled")):
         severity = "high"
-    elif "word_drop" in taxonomy or "script_mismatch" in taxonomy or "clipped_audio" in taxonomy:
+    elif any(t in taxonomy for t in ("word_drop", "script_mismatch", "clipped_audio")):
         severity = "medium"
-    elif "warning_returned" in taxonomy:
+    elif any(t in taxonomy for t in ("stt_suspect", "warning_returned")):
         severity = "low"
     else:
         severity = "none"
