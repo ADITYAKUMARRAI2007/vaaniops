@@ -34,3 +34,5 @@ expert-skills/
 .DS_Store
 .vscode/
 .idea/
+!presets/recorded/benchmark_audio/
+!presets/recorded/benchmark_audio/*.wav
