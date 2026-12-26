@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, BenchmarkResponse, HealthResponse, PresetsResponse, TracesResponse } from "./api";
 import { BenchmarkPanel } from "./components/BenchmarkPanel";
+import { PipelineLatency, PipelineStepper } from "./components/PipelineStepper";
 import { TelemetryDrawer } from "./components/TelemetryDrawer";
 import { CareTone } from "./modes/CareTone";
 import { DubForge } from "./modes/DubForge";
@@ -15,6 +16,8 @@ export function App() {
   const [traces, setTraces] = useState<TracesResponse | null>(null);
   const [benchmark, setBenchmark] = useState<BenchmarkResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pipelineRunning, setPipelineRunning] = useState<boolean>(false);
+  const [pipelineLatency, setPipelineLatency] = useState<PipelineLatency | null>(null);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -47,17 +50,29 @@ export function App() {
           el.pause();
         }
       });
-      window.dispatchEvent(new CustomEvent("vaaniops:audio-play", { detail: { source: "dom" } }));
+      window.dispatchEvent(
+        new CustomEvent("vaaniops:audio-play", { detail: { source: "dom", element: target } })
+      );
     };
     document.addEventListener("play", onPlay, true);
     return () => document.removeEventListener("play", onPlay, true);
+  }, []);
+
+  const handlePipelineChange = useCallback((running: boolean, latency?: PipelineLatency | null) => {
+    setPipelineRunning(running);
+    if (latency !== undefined) {
+      setPipelineLatency(latency);
+    }
   }, []);
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <h1>VaaniOps</h1>
+          <div className="brand-title-row">
+            <h1>VaaniOps</h1>
+            <span className="brand-badge">Voice QA Studio</span>
+          </div>
           <p>Beta Testers · Closed-Loop Indic Voice QA Studio · 6 Sarvam AI Products</p>
         </div>
         <div className="status-pills">
@@ -103,16 +118,35 @@ export function App() {
         </button>
       </nav>
 
+      <PipelineStepper
+        running={pipelineRunning}
+        mode={activeTab}
+        stageLatency={pipelineLatency}
+      />
+
       <main>
         {activeTab === "empathcall" && (
           <EmpathCall
             presetsData={presets}
             heroClips={benchmark?.hero_emotion_shift || []}
             onTurnComplete={refreshAll}
+            onPipelineChange={handlePipelineChange}
           />
         )}
-        {activeTab === "dubforge" && <DubForge presetsData={presets} onRunComplete={refreshAll} />}
-        {activeTab === "caretone" && <CareTone presetsData={presets} onRunComplete={refreshAll} />}
+        {activeTab === "dubforge" && (
+          <DubForge
+            presetsData={presets}
+            onRunComplete={refreshAll}
+            onPipelineChange={handlePipelineChange}
+          />
+        )}
+        {activeTab === "caretone" && (
+          <CareTone
+            presetsData={presets}
+            onRunComplete={refreshAll}
+            onPipelineChange={handlePipelineChange}
+          />
+        )}
       </main>
 
       <TelemetryDrawer traces={traces} onRefresh={refreshAll} />

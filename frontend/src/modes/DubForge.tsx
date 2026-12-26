@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api, ApiClientError, DubForgeResponse, PresetsResponse } from "../api";
+import { PipelineLatency } from "../components/PipelineStepper";
 import { SourceBadge } from "../components/SourceBadge";
 
 interface Props {
   presetsData: PresetsResponse | null;
   onRunComplete: () => void;
+  onPipelineChange?: (running: boolean, latency?: PipelineLatency | null) => void;
 }
 
 const TARGET_LANG_OPTIONS = [
@@ -20,7 +22,7 @@ const TARGET_LANG_OPTIONS = [
 
 const DIRECTION_TAGS = ["<happy>", "<sad>", "<angry>", "<whisper>", "<shout>", "[LAUGH]", "[SIGH]"];
 
-export function DubForge({ presetsData, onRunComplete }: Props) {
+export function DubForge({ presetsData, onRunComplete, onPipelineChange }: Props) {
   const dubPreset = (presetsData?.presets || []).find((p) => p.mode === "dubforge");
   const [script, setScript] = useState<string>(
     dubPreset?.document_text ||
@@ -68,12 +70,15 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
   async function handleLoadRecorded() {
     if (loading) return;
     setLoading(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const rec = await api.getRecordedPreset<DubForgeResponse>("dubforge_d2c_serum");
       setResult(rec);
+      onPipelineChange?.(false, rec.stage_latency_ms);
     } catch (e) {
       setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded DubForge run.");
+      onPipelineChange?.(false);
     } finally {
       setLoading(false);
     }
@@ -92,6 +97,7 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
   async function handleRunDub() {
     if (loading || langs.length === 0 || !script.trim()) return;
     setLoading(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const res = await api.runDubForge({
@@ -108,6 +114,7 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
         stt_mode: sttMode,
       });
       setResult(res);
+      onPipelineChange?.(false, res.stage_latency_ms);
       onRunComplete();
     } catch (e) {
       if (e instanceof ApiClientError) {
@@ -115,6 +122,7 @@ export function DubForge({ presetsData, onRunComplete }: Props) {
       } else {
         setError("DubForge live dubbing failed.");
       }
+      onPipelineChange?.(false);
     } finally {
       setLoading(false);
     }

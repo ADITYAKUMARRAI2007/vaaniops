@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, BenchmarkResponse, HumanLabel } from "../api";
 
 interface Props {
@@ -22,12 +22,16 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
   const [audioOnly, setAudioOnly] = useState<boolean>(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [labelError, setLabelError] = useState<string | null>(null);
+  const matrixRef = useRef<HTMLDivElement | null>(null);
 
   if (!benchmark) return null;
 
   const s = benchmark.summary;
   const edgeCases = s.verified_edge_cases ?? s.fail;
   const labeledCount = s.human_labeled_count ?? 0;
+
+  const hasActiveFilter =
+    langFilter !== "all" || catFilter !== "all" || verdictFilter !== "all" || audioOnly;
 
   const filteredCases = benchmark.cases.filter((c) => {
     if (langFilter !== "all" && c.language !== langFilter) return false;
@@ -36,6 +40,35 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
     if (audioOnly && !c.audio_url) return false;
     return true;
   });
+
+  function scrollToMatrix() {
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        matrixRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    });
+  }
+
+  function applyQuickFilter(opts: {
+    lang?: string;
+    cat?: string;
+    verdict?: string;
+    audio?: boolean;
+  }) {
+    setLangFilter(opts.lang ?? "all");
+    setCatFilter(opts.cat ?? "all");
+    setVerdictFilter(opts.verdict ?? "all");
+    setAudioOnly(opts.audio ?? false);
+    setExpanded(true);
+    scrollToMatrix();
+  }
+
+  function resetFilters() {
+    setLangFilter("all");
+    setCatFilter("all");
+    setVerdictFilter("all");
+    setAudioOnly(false);
+  }
 
   async function handleLabelChange(caseId: string, label: HumanLabel) {
     setSavingId(caseId);
@@ -49,6 +82,10 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
       setSavingId(null);
     }
   }
+
+  const finding1Active = expanded && catFilter === "malformed_tags" && verdictFilter === "fail" && langFilter === "all";
+  const finding2Active = expanded && langFilter === "ml-IN" && catFilter === "all";
+  const finding3Active = expanded && catFilter === "brands_acronyms_tech" && verdictFilter === "warn" && langFilter === "all";
 
   return (
     <section className="scorecard-banner" aria-label="11-Language Adversarial TTS Benchmark Scorecard">
@@ -74,9 +111,55 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
         </button>
       </div>
 
+      {/* Interactive 11-Language Visual Heatmap Strip */}
+      <div className="lang-heatmap-wrap" aria-label="Interactive 11-Language Pass Warn Fail Heatmap">
+        <div className="lang-heatmap-label">
+          <span>11-Language Live Heatmap</span>
+          <span className="lang-heatmap-hint">Click any language tile to inspect its traces</span>
+        </div>
+        <div className="lang-heatmap-strip">
+          {benchmark.by_language.map((l) => {
+            const total = Math.max(1, l.total);
+            const pPct = (l.pass / total) * 100;
+            const wPct = (l.warn / total) * 100;
+            const fPct = (l.fail / total) * 100;
+            const isSelected = expanded && langFilter === l.language;
+            return (
+              <button
+                key={l.language}
+                type="button"
+                className={`lang-tile ${isSelected ? "selected" : ""}`}
+                onClick={() => applyQuickFilter({ lang: l.language })}
+                title={`${l.name} (${l.language}): ${l.pass} Pass, ${l.warn} Warn, ${l.fail} Fail — click to filter`}
+              >
+                <div className="lang-tile-head">
+                  <span className="lang-code">{l.language}</span>
+                  <span className="lang-count">{l.total}</span>
+                </div>
+                <div className="lang-name">{l.name}</div>
+                <div className="lang-mini-bar" aria-hidden="true">
+                  {l.pass > 0 && <span className="bar-pass" style={{ width: `${pPct}%` }} />}
+                  {l.warn > 0 && <span className="bar-warn" style={{ width: `${wPct}%` }} />}
+                  {l.fail > 0 && <span className="bar-fail" style={{ width: `${fPct}%` }} />}
+                </div>
+                <div className="lang-tile-stats">
+                  <span className="stat-p">{l.pass}P</span>
+                  <span className="stat-w">{l.warn}W</span>
+                  <span className="stat-f">{l.fail}F</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
+      {/* Clickable Top 3 Verified Sarvam Beta Findings */}
       <div className="findings-strip" aria-label="Top 3 Verified Sarvam Beta Findings">
-        <div className="finding-mini">
+        <button
+          type="button"
+          className={`finding-mini finding-clickable ${finding1Active ? "active" : ""}`}
+          onClick={() => applyQuickFilter({ cat: "malformed_tags", verdict: "fail" })}
+        >
           <div className="finding-mini-head">
             <span className="pill fail">High</span>
             <strong>11/11 Unknown Tags Spoken Literally</strong>
@@ -85,8 +168,14 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             <code>&lt;sarcastic&gt;</code> &amp; <code>[GASP]</code> read aloud with 0 warnings →
             mitigated by Production Unknown-Tag Guard.
           </p>
-        </div>
-        <div className="finding-mini">
+          <div className="finding-cta">Filter 11 hard fails in matrix →</div>
+        </button>
+
+        <button
+          type="button"
+          className={`finding-mini finding-clickable ${finding2Active ? "active" : ""}`}
+          onClick={() => applyQuickFilter({ lang: "ml-IN" })}
+        >
           <div className="finding-mini-head">
             <span className="pill fail">422</span>
             <strong>ml-IN Speaker Gap + Cross-Lingual Fix</strong>
@@ -95,8 +184,14 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             <code>anagha_ml_companion</code> fails 422 (0 <code>_ml_</code>/<code>_od_</code> speakers) →
             patched via <code>aparna_hi_customer</code> (6/6 pass).
           </p>
-        </div>
-        <div className="finding-mini">
+          <div className="finding-cta">Inspect ml-IN traces in matrix →</div>
+        </button>
+
+        <button
+          type="button"
+          className={`finding-mini finding-clickable ${finding3Active ? "active" : ""}`}
+          onClick={() => applyQuickFilter({ cat: "brands_acronyms_tech", verdict: "warn" })}
+        >
           <div className="finding-mini-head">
             <span className="pill warn">6/66</span>
             <strong>Internal Audio QA Fallback Warnings</strong>
@@ -105,11 +200,12 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             6 clips flagged unverified (<code>bn-IN</code> read <em>VaaniOps</em> as <em>"PaaniOps"</em>) →
             logged with <code>request_id</code> &amp; WAV.
           </p>
-        </div>
+          <div className="finding-cta">Inspect QA warnings in matrix →</div>
+        </button>
       </div>
 
       {expanded && (
-        <div className="matrix-drawer">
+        <div className="matrix-drawer" ref={matrixRef}>
           {benchmark.speaker_compatibility_finding && (
             <div className="finding-callout">
               <strong>Speaker Compatibility Finding ({benchmark.speaker_compatibility_finding.language}):</strong>{" "}
@@ -119,16 +215,24 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
           )}
 
           <div className="category-strip">
-            {benchmark.by_category.map((cat) => (
-              <div className="cat-chip" key={cat.category}>
-                <div className="cat-chip-title">{cat.label}</div>
-                <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                  <span className="pill live">{cat.pass}P</span>
-                  <span className="pill warn">{cat.warn}W</span>
-                  <span className="pill fail">{cat.fail}F</span>
-                </div>
-              </div>
-            ))}
+            {benchmark.by_category.map((cat) => {
+              const active = catFilter === cat.category;
+              return (
+                <button
+                  type="button"
+                  className={`cat-chip cat-chip-btn ${active ? "active" : ""}`}
+                  key={cat.category}
+                  onClick={() => setCatFilter(active ? "all" : cat.category)}
+                >
+                  <div className="cat-chip-title">{cat.label}</div>
+                  <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                    <span className="pill live">{cat.pass}P</span>
+                    <span className="pill warn">{cat.warn}W</span>
+                    <span className="pill fail">{cat.fail}F</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           <div className="table-wrap" style={{ marginBottom: 14 }}>
@@ -144,7 +248,7 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
               </thead>
               <tbody>
                 {benchmark.by_language.map((l) => (
-                  <tr key={l.language}>
+                  <tr key={l.language} className={langFilter === l.language ? "row-highlight" : ""}>
                     <td><strong>{l.name}</strong> ({l.language})</td>
                     <td><code>{l.speaker}</code></td>
                     <td>
@@ -197,6 +301,21 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
               Saved Audio Only ({s.saved_audio_clips - s.hero_clips})
             </label>
           </div>
+
+          {hasActiveFilter && (
+            <div className="active-filter-bar" role="status">
+              <div className="row" style={{ gap: 6 }}>
+                <span className="pill accent">Active Filter</span>
+                {langFilter !== "all" && <span className="pill">Lang: {langFilter}</span>}
+                {catFilter !== "all" && <span className="pill">Category: {catFilter}</span>}
+                {verdictFilter !== "all" && <span className="pill">Verdict: {verdictFilter.toUpperCase()}</span>}
+                {audioOnly && <span className="pill">Audio Only</span>}
+              </div>
+              <button type="button" className="btn btn-secondary btn-compact" onClick={resetFilters}>
+                ✕ Reset Filters
+              </button>
+            </div>
+          )}
 
           {labelError && <div className="error-banner">{labelError}</div>}
 

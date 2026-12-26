@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api, ApiClientError, BenchmarkHeroClip, EmpathCallTurnResponse, Preset, PresetsResponse } from "../api";
+import { AudioWaveformPlayer } from "../components/AudioWaveformPlayer";
+import { PipelineLatency } from "../components/PipelineStepper";
 import { SourceBadge } from "../components/SourceBadge";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 
@@ -7,6 +9,7 @@ interface Props {
   presetsData: PresetsResponse | null;
   heroClips?: BenchmarkHeroClip[];
   onTurnComplete: () => void;
+  onPipelineChange?: (running: boolean, latency?: PipelineLatency | null) => void;
 }
 
 const DEFAULT_SPEAKER_BY_LANG: Record<string, string> = {
@@ -25,14 +28,12 @@ const DEFAULT_SPEAKER_BY_LANG: Record<string, string> = {
 
 const EMOTION_STEPS = ["angry", "confused", "happy"];
 
-export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Props) {
+export function EmpathCall({ presetsData, heroClips = [], onTurnComplete, onPipelineChange }: Props) {
   const empathPresets: Preset[] = (presetsData?.presets || []).filter((p) => p.mode === "empathcall");
   const [selectedPresetId, setSelectedPresetId] = useState<string>("empathcall_upi_fraud_hi");
   const [customScenario, setCustomScenario] = useState<string>("");
   const [language, setLanguage] = useState<string>("hi-IN");
   const [voice, setVoice] = useState<string>("aparna_hi_customer");
-  const [playingHeroId, setPlayingHeroId] = useState<string | null>(null);
-  const heroAudioRef = useRef<HTMLAudioElement | null>(null);
   const [turns, setTurns] = useState<EmpathCallTurnResponse[]>([]);
   const [agentReply, setAgentReply] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -51,12 +52,16 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
   async function handleLoadRecorded() {
     if (loading) return;
     setLoading(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const rec = await api.getRecordedPreset<EmpathCallTurnResponse & { recorded_turns?: EmpathCallTurnResponse[] }>("empathcall_upi_fraud_hi");
-      setTurns(rec.recorded_turns && rec.recorded_turns.length > 0 ? rec.recorded_turns : [rec]);
+      const loaded = rec.recorded_turns && rec.recorded_turns.length > 0 ? rec.recorded_turns : [rec];
+      setTurns(loaded);
+      onPipelineChange?.(false, loaded[loaded.length - 1]?.stage_latency_ms || null);
     } catch (e) {
       setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded preset.");
+      onPipelineChange?.(false);
     } finally {
       setLoading(false);
     }
@@ -65,6 +70,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
   async function handleStartCall() {
     if (loading || scenarioOver) return;
     setLoading(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const res = await api.runEmpathCallTurn({
@@ -77,6 +83,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
         emotion_state: activePreset?.initial_emotion || "angry",
       });
       setTurns([res]);
+      onPipelineChange?.(false, res.stage_latency_ms);
       onTurnComplete();
     } catch (e) {
       if (e instanceof ApiClientError) {
@@ -84,6 +91,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
       } else {
         setError("Failed to start EmpathCall turn.");
       }
+      onPipelineChange?.(false);
     } finally {
       setLoading(false);
     }
@@ -92,6 +100,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
   async function handleSendAgentReply() {
     if (loading || !agentReply.trim() || replyOver || turns.length === 0) return;
     setLoading(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const history: { role: "customer" | "agent"; text: string }[] = [];
@@ -112,6 +121,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
       });
       setTurns((prev) => [...prev, res]);
       setAgentReply("");
+      onPipelineChange?.(false, res.stage_latency_ms);
       onTurnComplete();
     } catch (e) {
       if (e instanceof ApiClientError) {
@@ -119,6 +129,7 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
       } else {
         setError("Failed to submit agent reply.");
       }
+      onPipelineChange?.(false);
     } finally {
       setLoading(false);
     }
@@ -158,75 +169,34 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
     ? langVoices
     : [{ id: DEFAULT_SPEAKER_BY_LANG[language] || "aparna_hi_customer", label: `Default (${language})`, language }];
 
-  useEffect(() => {
-    const onOtherAudioPlay = () => {
-      if (heroAudioRef.current && !heroAudioRef.current.paused) {
-        heroAudioRef.current.pause();
-      }
-      setPlayingHeroId(null);
-    };
-    window.addEventListener("vaaniops:audio-play", onOtherAudioPlay);
-    return () => {
-      window.removeEventListener("vaaniops:audio-play", onOtherAudioPlay);
-      if (heroAudioRef.current) {
-        heroAudioRef.current.pause();
-      }
-    };
-  }, []);
-
-  function handlePlayHero(clip: BenchmarkHeroClip) {
-    if (heroAudioRef.current) {
-      heroAudioRef.current.pause();
-    }
-    if (playingHeroId === clip.id) {
-      setPlayingHeroId(null);
-      return;
-    }
-    document.querySelectorAll("audio").forEach((el) => {
-      if (!el.paused) el.pause();
-    });
-    const audio = new Audio(clip.audio_url);
-    heroAudioRef.current = audio;
-    setPlayingHeroId(clip.id);
-    audio.onended = () => setPlayingHeroId(null);
-    audio.onerror = () => {
-      setPlayingHeroId(null);
-      setError("Failed to play hero audio clip.");
-    };
-    audio.play().catch(() => {
-      setPlayingHeroId(null);
-      setError("Browser blocked audio playback; click the button again to play.");
-    });
-  }
-
   return (
     <div>
       {heroClips.length >= 2 && (
         <div className="hero-emotion-card" aria-label="Hear the Emotion Shift 2-Second Proof">
-          <div className="row between" style={{ marginBottom: 8 }}>
+          <div className="row between" style={{ marginBottom: 10 }}>
             <div>
-              <strong>Hear the Emotion Shift (2-Second Proof)</strong>
+              <strong>Hear the Emotion Shift (2-Second Studio Proof)</strong>
               <span style={{ color: "var(--muted)", fontSize: "0.84rem", marginLeft: 8 }}>
-                Same ₹14,999 UPI refund line · Generated live with Sarvam's latest TTS model · Zero setup
+                Same ₹14,999 UPI refund line · Generated live with Sarvam's latest TTS model · Live Web Audio visualizer
               </span>
             </div>
             <span className="pill accent">Verified WAV Pair</span>
           </div>
           <div className="hero-pair-grid">
             {heroClips.map((clip) => (
-              <div className="hero-clip-box" key={clip.id}>
-                <button
-                  type="button"
-                  className={`btn hero-play-btn ${clip.emotion === "angry" ? "hero-angry" : "hero-happy"}`}
-                  onClick={() => handlePlayHero(clip)}
-                >
-                  {playingHeroId === clip.id ? "⏹ Stop" : `▶ ${clip.label}`}
-                </button>
-                <div className="hero-clip-text">{clip.text}</div>
-                <div className="hero-clip-meta">
-                  <code>{clip.tts_request_id || "verified"}</code> · {clip.tts_latency_ms ?? 0}ms TTS · {clip.speaker}
-                </div>
-              </div>
+              <AudioWaveformPlayer
+                key={clip.id}
+                id={clip.id}
+                src={clip.audio_url}
+                label={clip.label}
+                emotion={clip.emotion}
+                text={clip.text}
+                requestId={clip.tts_request_id}
+                latencyMs={clip.tts_latency_ms}
+                durationMs={clip.duration_ms}
+                speaker={clip.speaker}
+                onError={(msg) => setError(msg)}
+              />
             ))}
           </div>
         </div>

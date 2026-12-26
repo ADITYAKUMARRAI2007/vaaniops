@@ -7,12 +7,14 @@ import {
   DocumentIngestResponse,
   PresetsResponse,
 } from "../api";
+import { PipelineLatency } from "../components/PipelineStepper";
 import { SourceBadge } from "../components/SourceBadge";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 
 interface Props {
   presetsData: PresetsResponse | null;
   onRunComplete: () => void;
+  onPipelineChange?: (running: boolean, latency?: PipelineLatency | null) => void;
 }
 
 const CARE_LANGUAGES = [
@@ -24,7 +26,7 @@ const CARE_LANGUAGES = [
   { code: "en-IN", label: "English (en-IN)" },
 ];
 
-export function CareTone({ presetsData, onRunComplete }: Props) {
+export function CareTone({ presetsData, onRunComplete, onPipelineChange }: Props) {
   const carePreset = (presetsData?.presets || []).find((p) => p.mode === "caretone");
   const [language, setLanguage] = useState<string>("hi-IN");
   const [docText, setDocText] = useState<string>(
@@ -60,12 +62,15 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
   async function handleLoadRecorded() {
     if (loadingBrief) return;
     setLoadingBrief(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const rec = await api.getRecordedPreset<CareToneBriefResponse>("caretone_discharge_diabetes");
       setBrief(rec);
+      onPipelineChange?.(false, rec.stage_latency_ms);
     } catch (e) {
       setError(e instanceof ApiClientError ? e.payload.message : "Failed to load recorded CareTone run.");
+      onPipelineChange?.(false);
     } finally {
       setLoadingBrief(false);
     }
@@ -74,6 +79,7 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
   async function handleGenerateBrief() {
     if (loadingBrief || !docText.trim()) return;
     setLoadingBrief(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const res = await api.runCareToneBrief({
@@ -83,9 +89,11 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
         language,
       });
       setBrief(res);
+      onPipelineChange?.(false, res.stage_latency_ms);
       onRunComplete();
     } catch (err) {
       setError(err instanceof ApiClientError ? `[${err.status} ${err.payload.error_code}] ${err.payload.message}` : "CareTone briefing failed.");
+      onPipelineChange?.(false);
     } finally {
       setLoadingBrief(false);
     }
@@ -94,6 +102,7 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
   async function handleAskQa() {
     if (loadingQa || !question.trim() || !docText.trim()) return;
     setLoadingQa(true);
+    onPipelineChange?.(true);
     setError(null);
     try {
       const res = await api.runCareToneQa({
@@ -105,9 +114,11 @@ export function CareTone({ presetsData, onRunComplete }: Props) {
         speak_answer: true,
       });
       setQaResult(res);
+      onPipelineChange?.(false, res.stage_latency_ms);
       onRunComplete();
     } catch (err) {
       setError(err instanceof ApiClientError ? `[${err.status} ${err.payload.error_code}] ${err.payload.message}` : "CareTone Q&A failed.");
+      onPipelineChange?.(false);
     } finally {
       setLoadingQa(false);
     }
