@@ -12,12 +12,14 @@ from app.core.errors import AppError
 from app.core.sanitize import sanitize_text, warn_if_tts_model_unset
 from app.routes import audio, caretone, documents, dubforge, empathcall, health, presets, reports, traces
 from app.store.db import init_db
+from app.store.seed import seed_recorded_traces
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     warn_if_tts_model_unset()
     init_db()
+    seed_recorded_traces()
     yield
 
 

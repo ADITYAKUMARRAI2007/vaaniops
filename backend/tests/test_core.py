@@ -207,3 +207,47 @@ def test_recorded_fallback_presets_and_audio() -> None:
             assert aud.status_code == 200
             assert "audio/wav" in aud.headers.get("content-type", "")
             assert aud.content[:4] == b"RIFF" and aud.content[8:12] == b"WAVE"
+
+
+def test_startup_seeds_recorded_traces_idempotently_and_health_version(tmp_path: Path) -> None:
+    import app.config as config_mod
+    import app.store.db as db_mod
+
+    db_file = tmp_path / "seed.db"
+    original = config_mod.settings
+    patched = config_mod.Settings(**{**original.__dict__, "db_path": db_file, "audio_dir": tmp_path / "audio", "data_dir": tmp_path})
+    # Route modules imported settings by name; patch every module that holds it.
+    import sys
+
+    holders = [m for m in list(sys.modules.values()) if getattr(m, "settings", None) is original]
+    for m in holders:
+        m.settings = patched
+    try:
+        from app.store.seed import seed_recorded_traces
+
+        init_db()
+        with TestClient(app) as client:
+            h = client.get("/health").json()
+            assert h["version"] == "1.0.0"
+            assert h["db"]["traces"] > 0
+            seeded = h["db"]["traces"]
+
+            t = client.get("/api/traces").json()
+            assert len(t["items"]) == seeded
+            assert {i["source"] for i in t["items"]} == {"recorded"}
+            assert {i["mode"] for i in t["items"]} == {"empathcall", "dubforge", "caretone"}
+            for item in t["items"]:
+                aud = client.get(f"/api/audio/{item['audio_ref']}")
+                assert aud.status_code == 200
+                assert aud.content[:4] == b"RIFF"
+
+            exp = client.post("/api/reports/export", json={"format": "markdown", "include_passed": True}).json()
+            assert exp["finding_count"] == seeded
+
+        # Restart: seeding again must not duplicate or overwrite.
+        assert seed_recorded_traces() == 0
+        with TestClient(app) as client:
+            assert client.get("/health").json()["db"]["traces"] == seeded
+    finally:
+        for m in holders:
+            m.settings = original

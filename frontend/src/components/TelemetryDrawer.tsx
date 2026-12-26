@@ -100,6 +100,7 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
                     <th>Request IDs</th>
                     <th>WER / Warnings</th>
                     <th>Checks</th>
+                    <th>Audio</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -136,6 +137,19 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
                           <div style={{ marginTop: 4 }}>
                             <span className="pill warn">Listening Review</span>
                           </div>
+                        )}
+                      </td>
+                      <td>
+                        {item.audio_ref ? (
+                          <audio
+                            controls
+                            preload="none"
+                            src={"/api/audio/" + item.audio_ref}
+                            style={{ width: 190, height: 32 }}
+                            aria-label={"Play audio for " + item.probe_id}
+                          />
+                        ) : (
+                          "—"
                         )}
                       </td>
                     </tr>

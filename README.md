@@ -3,7 +3,7 @@
 **VaaniOps is a three-mode Indic voice studio (support roleplay, ad dubbing, discharge briefings) that checks every clip from Sarvam's latest TTS model with a Saaras round-trip and exports reproducible bug reports with request IDs.**
 
 - **Live demo:** https://vaaniops-7hbs.onrender.com
-- **90-second demo video:** `[PLACEHOLDER: video URL, pending recording]`
+- **Preview video:** [15-second live preview clip; full 90-second demo video coming Dec 28](https://drive.google.com/file/d/1ZQkEh1ZPPF-3iIq5_aJarAPSSZbPBw-e/view?usp=drivesdk)
 - **Source:** https://github.com/ADITYAKUMARRAI2007/vaaniops
 
 | Mode | Who it is for | What happens |

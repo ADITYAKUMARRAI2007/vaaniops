@@ -93,7 +93,7 @@ Thank you for early access. We built VaaniOps, a three-mode voice console (Empat
 
 ## 5. Repro Instructions
 
-1. Clone the repository `[PLACEHOLDER: public repository URL, pending publication]` and follow the README quickstart.
+1. Clone the repository https://github.com/ADITYAKUMARRAI2007/vaaniops and follow the README quickstart.
 2. Create `.env` from `.env.example` and set `SARVAM_API_KEY` and `SARVAM_TTS_MODEL` locally. Never commit them.
 3. Start the app and open **DubForge (Live)** with the default GlowRoot script, Hindi and Tamil selected, then click **Run Live DubForge (2 lang)**. The Hindi card shows the placeholder finding; the Tamil card shows the WER flag.
 4. For Finding 2, send a Sarvam 105B chat completion with `reasoning_effort="none"` and retries disabled.

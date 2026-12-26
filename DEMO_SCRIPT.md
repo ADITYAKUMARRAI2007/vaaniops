@@ -2,8 +2,8 @@
 
 Live demo first, not slides. Keep the app open before the recording starts. Button names below match the current UI (`frontend/src`).
 
-- **Live URL:** `[PLACEHOLDER: live Render URL, pending deployment]`
-- **Repository:** `[PLACEHOLDER: public repository URL, pending publication]`
+- **Live URL:** https://vaaniops-7hbs.onrender.com
+- **Repository:** https://github.com/ADITYAKUMARRAI2007/vaaniops
 - **Reference run:** verified local runs from Dec 26, 2026, 03:26–03:41 IST. A fresh live run will produce new request IDs and slightly different latencies; read what is on screen.
 
 Before recording, decide: live runs or **Load Verified Recorded Run (0 Credits)**. If you use recorded runs, say "recorded verified run" out loud. Never call a recorded run live.

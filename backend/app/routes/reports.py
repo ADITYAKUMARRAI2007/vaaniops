@@ -36,7 +36,8 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT trace_json FROM traces WHERE session_id = ? ORDER BY created_at DESC LIMIT 25",
+                "SELECT trace_json FROM traces WHERE session_id = ? OR source = 'recorded' "
+                "ORDER BY created_at DESC LIMIT 25",
                 (session_id,),
             ).fetchall()
 

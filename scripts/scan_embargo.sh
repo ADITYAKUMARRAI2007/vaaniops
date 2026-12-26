@@ -8,7 +8,13 @@ HITS=0
 
 echo "Scanning $TARGET_DIR for secrets and embargoed identifiers..."
 
-PATTERNS=$("$REPO_DIR/.venv/bin/python" - <<'PY'
+if [ -x "$REPO_DIR/.venv/bin/python" ]; then
+  PYTHON_BIN="$REPO_DIR/.venv/bin/python"
+else
+  PYTHON_BIN="$(command -v python3)"
+fi
+
+PATTERNS=$("$PYTHON_BIN" - <<'PY'
 import os, typing
 from sarvamai.types import text_to_speech_model as m
 union_args = typing.get_args(m.TextToSpeechModel)
