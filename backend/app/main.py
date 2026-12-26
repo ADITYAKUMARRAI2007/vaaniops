@@ -39,6 +39,9 @@ async def session_cookie_middleware(request: Request, call_next):
         is_new = True
     request.state.session_id = sid
     response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if is_new:
         response.set_cookie(
             key="vaaniops_sid",
@@ -101,7 +104,8 @@ if settings.frontend_dist_dir.exists():
                     "retryable": False,
                 },
             )
-        candidate = settings.frontend_dist_dir / full_path
-        if candidate.is_file():
+        dist_root = settings.frontend_dist_dir.resolve()
+        candidate = (dist_root / full_path).resolve()
+        if candidate.is_relative_to(dist_root) and candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(settings.frontend_dist_dir / "index.html")

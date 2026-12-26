@@ -4,7 +4,7 @@ import json
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 
 from app.config import TTS_MODEL_PUBLIC_LABEL
@@ -43,7 +43,19 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
         label_rows = conn.execute(
             "SELECT target_id, label, notes FROM human_labels WHERE target_type = 'trace'"
         ).fetchall()
+        bench_label_rows = conn.execute(
+            "SELECT target_id, label, notes, updated_at FROM human_labels WHERE target_type = 'benchmark' ORDER BY updated_at DESC"
+        ).fetchall()
     labels_map = {r["target_id"]: (r["label"], r["notes"]) for r in label_rows}
+    benchmark_labels = [
+        {
+            "case_id": r["target_id"],
+            "human_label": r["label"],
+            "human_notes": sanitize_text(r["notes"]) if r["notes"] else None,
+            "updated_at": r["updated_at"],
+        }
+        for r in bench_label_rows
+    ]
 
     for row in rows:
         t = sanitize_obj(json.loads(row["trace_json"]))
@@ -132,8 +144,22 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
                 ]
             )
 
+    if benchmark_labels:
+        md_lines.extend(["## Benchmark Human Listening Sign-Offs", ""])
+        for bl in benchmark_labels:
+            note_part = f" — {bl['human_notes']}" if bl["human_notes"] else ""
+            md_lines.append(f"- `{bl['case_id']}`: **{bl['human_label']}**{note_part}")
+        md_lines.append("")
+
     markdown = sanitize_text("\n".join(md_lines))
-    json_payload = sanitize_obj({"report_id": report_id, "generated_at": generated_at, "findings": findings})
+    json_payload = sanitize_obj(
+        {
+            "report_id": report_id,
+            "generated_at": generated_at,
+            "findings": findings,
+            "benchmark_human_labels": benchmark_labels,
+        }
+    )
 
     out: dict = {
         "report_id": report_id,
@@ -146,3 +172,15 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
     if payload.format in ("json", "both"):
         out["json"] = json_payload
     return sanitize_obj(out)
+
+
+@router.get("/export")
+def export_report_get(
+    request: Request,
+    format: Literal["markdown", "json", "both"] = Query(default="markdown"),
+    include_passed: bool = Query(default=True),
+) -> dict:
+    return export_report(
+        ExportReportRequest(format=format, include_passed=include_passed),
+        request,
+    )

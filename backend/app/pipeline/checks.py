@@ -118,6 +118,38 @@ def check_spoken_tag_leak(tags: list[str], reference_text: str, transcript: str)
     }
 
 
+def sanitize_unknown_tags(text: str, *, raw_adversarial: bool = False) -> tuple[str, list[str]]:
+    """Detect unknown <...>/[...] tags that TTS would verbalize literally.
+
+    In normal production mode (raw_adversarial=False), strips unknown tags before synthesis
+    while preserving all supported expressive emotion and sound tags.
+    """
+    _, unknown = extract_tags(text)
+    if not unknown or raw_adversarial:
+        return text, unknown
+    cleaned = text
+    for tok in dict.fromkeys(unknown):
+        cleaned = cleaned.replace(tok, " ")
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return cleaned, unknown
+
+
+def check_unknown_tag_guard(unknown_tags: list[str], *, stripped: bool) -> dict[str, Any]:
+    return {
+        "name": "unknown_tag_guard",
+        "pass": len(unknown_tags) == 0,
+        "evidence": {
+            "unknown_tags": unknown_tags,
+            "stripped_before_tts": stripped and len(unknown_tags) > 0,
+            "mitigation": (
+                "Stripped unknown tags before TTS synthesis to prevent literal verbalization."
+                if stripped and unknown_tags
+                else ("Raw adversarial bypass enabled; unknown tags passed through." if unknown_tags else "None needed.")
+            ),
+        },
+    }
+
+
 def check_tag_wellformed(input_text: str) -> dict[str, Any]:
     valid, unknown = extract_tags(input_text)
     return {

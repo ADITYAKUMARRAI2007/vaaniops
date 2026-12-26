@@ -90,6 +90,13 @@ CREATE TABLE IF NOT EXISTS human_labels (
 """
 
 
+def _configure_conn(conn: sqlite3.Connection) -> None:
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+
+
 def init_db(db_path: Path | None = None, audio_dir: Path | None = None) -> None:
     target_db = db_path or settings.db_path
     target_audio = audio_dir or settings.audio_dir
@@ -97,8 +104,7 @@ def init_db(db_path: Path | None = None, audio_dir: Path | None = None) -> None:
     target_audio.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(target_db), timeout=15.0)
     try:
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
+        _configure_conn(conn)
         conn.executescript(SCHEMA_SQL)
         conn.commit()
     finally:
@@ -111,6 +117,7 @@ def get_conn(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(str(target_db), timeout=15.0)
     conn.row_factory = sqlite3.Row
     try:
+        _configure_conn(conn)
         yield conn
         conn.commit()
     finally:

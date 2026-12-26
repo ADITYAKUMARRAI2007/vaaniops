@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiClientError, BenchmarkHeroClip, EmpathCallTurnResponse, Preset, PresetsResponse } from "../api";
 import { SourceBadge } from "../components/SourceBadge";
 import { VoiceRecorder } from "../components/VoiceRecorder";
@@ -158,6 +158,22 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
     ? langVoices
     : [{ id: DEFAULT_SPEAKER_BY_LANG[language] || "aparna_hi_customer", label: `Default (${language})`, language }];
 
+  useEffect(() => {
+    const onOtherAudioPlay = () => {
+      if (heroAudioRef.current && !heroAudioRef.current.paused) {
+        heroAudioRef.current.pause();
+      }
+      setPlayingHeroId(null);
+    };
+    window.addEventListener("vaaniops:audio-play", onOtherAudioPlay);
+    return () => {
+      window.removeEventListener("vaaniops:audio-play", onOtherAudioPlay);
+      if (heroAudioRef.current) {
+        heroAudioRef.current.pause();
+      }
+    };
+  }, []);
+
   function handlePlayHero(clip: BenchmarkHeroClip) {
     if (heroAudioRef.current) {
       heroAudioRef.current.pause();
@@ -166,12 +182,21 @@ export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Prop
       setPlayingHeroId(null);
       return;
     }
+    document.querySelectorAll("audio").forEach((el) => {
+      if (!el.paused) el.pause();
+    });
     const audio = new Audio(clip.audio_url);
     heroAudioRef.current = audio;
     setPlayingHeroId(clip.id);
     audio.onended = () => setPlayingHeroId(null);
-    audio.onerror = () => setPlayingHeroId(null);
-    audio.play().catch(() => setPlayingHeroId(null));
+    audio.onerror = () => {
+      setPlayingHeroId(null);
+      setError("Failed to play hero audio clip.");
+    };
+    audio.play().catch(() => {
+      setPlayingHeroId(null);
+      setError("Browser blocked audio playback; click the button again to play.");
+    });
   }
 
   return (

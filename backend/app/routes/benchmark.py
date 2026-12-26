@@ -18,7 +18,7 @@ from app.store.db import get_conn
 
 router = APIRouter(prefix="/api/benchmark")
 
-_SAFE_WAV_RE = re.compile(r"^[a-zA-Z0-9_.-]+\.wav$")
+_SAFE_WAV_RE = re.compile(r"^[a-zA-Z0-9_-]+\.wav$")
 
 
 class BenchmarkLabelRequest(BaseModel):
@@ -102,9 +102,12 @@ def label_benchmark_case(case_id: str, payload: BenchmarkLabelRequest) -> dict:
 
 @router.get("/audio/{filename}")
 def get_benchmark_audio(filename: str) -> Response:
-    if not _SAFE_WAV_RE.match(filename):
+    if not _SAFE_WAV_RE.match(filename) or ".." in filename or "/" in filename or "\\" in filename:
         raise AppError("INVALID_INPUT", "Invalid audio filename.", status_code=400)
-    wav_path = _benchmark_audio_dir() / filename
+    base_dir = _benchmark_audio_dir().resolve()
+    wav_path = (base_dir / filename).resolve()
+    if not wav_path.is_relative_to(base_dir):
+        raise AppError("INVALID_INPUT", "Invalid audio path.", status_code=400)
     if not wav_path.is_file():
         raise AppError("NOT_FOUND", f"Benchmark audio '{filename}' not found.", status_code=404)
     return Response(

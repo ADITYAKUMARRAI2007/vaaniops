@@ -16,6 +16,7 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
   const [exportFormat, setExportFormat] = useState<"markdown" | "json">("markdown");
   const [error, setError] = useState<string | null>(null);
   const [savingProbeId, setSavingProbeId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const items: TraceListItem[] = traces?.items || [];
 
@@ -72,8 +73,20 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
           )}
         </div>
         <div className="row">
-          <button type="button" className="btn btn-secondary" onClick={onRefresh}>
-            Refresh
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              try {
+                await Promise.resolve(onRefresh());
+              } finally {
+                setRefreshing(false);
+              }
+            }}
+          >
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
           <button
             type="button"

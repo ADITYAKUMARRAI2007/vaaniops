@@ -66,7 +66,7 @@ def load_settings() -> Settings:
         total_credit_cap=float(os.environ.get("VAANIOPS_TOTAL_CREDIT_CAP", "900")),
         rate_limit_per_min=int(os.environ.get("VAANIOPS_RATE_LIMIT_PER_MIN", "12")),
         session_cap=int(os.environ.get("VAANIOPS_SESSION_CAP", "30")),
-        app_version=os.environ.get("VAANIOPS_APP_VERSION", "1.0.0"),
+        app_version=os.environ.get("VAANIOPS_APP_VERSION", "1.2.0"),
     )
 
 

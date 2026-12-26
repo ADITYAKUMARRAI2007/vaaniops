@@ -435,3 +435,75 @@ pre.export-preview {
   font-size: 0.78rem;
   padding: 4px 6px;
 }
+
+/* Production Mobile & Responsive Polish */
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+audio {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    padding: 12px;
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .status-pills {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  .tab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.84rem;
+    padding: 8px 12px;
+  }
+
+  .scorecard-banner .row.between,
+  .hero-emotion-card .row.between,
+  .card > .row.between {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .scorecard-banner .btn,
+  .card > .row.between .row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .hero-pair-grid,
+  .matrix-filters,
+  .category-strip,
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .label-select {
+    min-width: 112px;
+  }
+}

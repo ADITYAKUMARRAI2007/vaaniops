@@ -14,7 +14,9 @@ from app.pipeline.checks import (
     check_language_script_match,
     check_spoken_tag_leak,
     check_tag_wellformed,
+    check_unknown_tag_guard,
     check_warning_returned,
+    sanitize_unknown_tags,
     check_wer_cer,
     derive_taxonomy_and_severity,
 )
@@ -77,12 +79,14 @@ def run_probe(
     upstream_stage_latency_ms: dict[str, int | None] | None = None,
     use_cache: bool = True,
     extra_checks: list[dict[str, Any]] | None = None,
+    raw_adversarial: bool = False,
 ) -> dict[str, Any]:
     lang = validate_language(language)
     spk = validate_voice(voice, settings.sarvam_tts_speaker_default)
     cleaned_input = validate_tts_text(input_text)
     valid_tags, _ = extract_tags(cleaned_input)
-    reference_text = strip_tags(cleaned_input)
+    tts_input_text, unknown_tags = sanitize_unknown_tags(cleaned_input, raw_adversarial=raw_adversarial)
+    reference_text = strip_tags(tts_input_text)
 
     cache_key = make_cache_key(
         "probe_v1",
@@ -113,7 +117,7 @@ def run_probe(
                 return cloned
 
     stages: list[dict[str, Any]] = []
-    tts_res = tts_convert(text=cleaned_input, language_code=lang, speaker=spk)
+    tts_res = tts_convert(text=tts_input_text, language_code=lang, speaker=spk)
     tts_cost = record_credit_usage(
         session_id=session_id,
         ip_hash=ip_hash,
@@ -167,6 +171,7 @@ def run_probe(
         check_audio_sanity(tts_res.audio_bytes, tts_res.duration_ms, reference_text),
         check_spoken_tag_leak(valid_tags, reference_text, stt_res.transcript),
         check_tag_wellformed(cleaned_input),
+        check_unknown_tag_guard(unknown_tags, stripped=not raw_adversarial),
         check_wer_cer(wer, cer, reference_text=reference_text, transcript=stt_res.transcript),
         check_language_script_match(lang, stt_res.transcript),
         check_warning_returned(tts_res.warnings),
@@ -203,7 +208,15 @@ def run_probe(
         "reference_text": reference_text,
         "tags": valid_tags,
         "tts_request_id": tts_res.request_id,
-        "tts_warnings": tts_res.warnings,
+        "tts_warnings": (
+            list(tts_res.warnings)
+            + (
+                [f"VaaniOps Unknown-Tag Guard stripped unsupported tag(s) before TTS: {', '.join(unknown_tags)}"]
+                if unknown_tags and not raw_adversarial
+                else []
+            )
+        ),
+        "unknown_tags_stripped": unknown_tags if not raw_adversarial else [],
         "tts_latency_ms": tts_res.latency_ms,
         "audio_ref": audio_ref,
         "audio_mime": tts_res.audio_mime,

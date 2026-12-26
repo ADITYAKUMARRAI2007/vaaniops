@@ -228,7 +228,7 @@ def test_startup_seeds_recorded_traces_idempotently_and_health_version(tmp_path:
         init_db()
         with TestClient(app) as client:
             h = client.get("/health").json()
-            assert h["version"] == "1.0.0"
+            assert h["version"] == "1.2.0"
             assert h["db"]["traces"] > 0
             seeded = h["db"]["traces"]
 

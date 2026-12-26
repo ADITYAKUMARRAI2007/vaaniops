@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from pathlib import Path
 
@@ -27,11 +28,23 @@ ALLOWED_AUDIO_MIMES = {
 MAX_AUDIO_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
+_SAFE_AUDIO_REF_RE = re.compile(r"^aud_[a-zA-Z0-9]{4,32}$")
+
+
+def _safe_resolve_under(candidate: Path, allowed_roots: list[Path]) -> Path | None:
+    resolved = candidate.resolve()
+    for root in allowed_roots:
+        if resolved.is_relative_to(root.resolve()) and resolved.is_file():
+            return resolved
+    return None
+
+
 @router.get("/{audio_ref}")
 def get_audio(audio_ref: str) -> Response:
-    if not audio_ref.startswith("aud_") or not audio_ref[4:].isalnum():
+    if not _SAFE_AUDIO_REF_RE.match(audio_ref):
         raise AppError("NOT_FOUND", "Invalid audio reference.", status_code=404)
 
+    allowed_roots = [settings.audio_dir, settings.repo_root / "presets" / "recorded"]
     with get_conn() as conn:
         row = conn.execute(
             "SELECT mime, file_path FROM audio WHERE audio_ref = ?",
@@ -41,16 +54,15 @@ def get_audio(audio_ref: str) -> Response:
     file_path: Path | None = None
     if row:
         mime_type = row["mime"] or "audio/wav"
-        cand = Path(row["file_path"])
-        if cand.exists():
-            file_path = cand
-        elif (settings.audio_dir / f"{audio_ref}.wav").exists():
-            file_path = settings.audio_dir / f"{audio_ref}.wav"
+        file_path = _safe_resolve_under(Path(row["file_path"]), allowed_roots)
+        if file_path is None:
+            file_path = _safe_resolve_under(settings.audio_dir / f"{audio_ref}.wav", allowed_roots)
 
     if file_path is None:
-        rec_cand = settings.repo_root / "presets" / "recorded" / f"{audio_ref}.wav"
-        if rec_cand.exists():
-            file_path = rec_cand
+        file_path = _safe_resolve_under(
+            settings.repo_root / "presets" / "recorded" / f"{audio_ref}.wav",
+            allowed_roots,
+        )
 
     if file_path is None:
         raise AppError("NOT_FOUND", f"Audio clip '{audio_ref}' not found.", status_code=404)

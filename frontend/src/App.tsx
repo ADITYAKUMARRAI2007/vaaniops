@@ -14,6 +14,7 @@ export function App() {
   const [presets, setPresets] = useState<PresetsResponse | null>(null);
   const [traces, setTraces] = useState<TracesResponse | null>(null);
   const [benchmark, setBenchmark] = useState<BenchmarkResponse | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -25,8 +26,9 @@ export function App() {
       setHealth(h);
       setTraces(t);
       if (b) setBenchmark(b);
+      setLoadError(null);
     } catch {
-      // Keep UI interactive if a background poll fails transiently
+      setLoadError("Unable to reach the VaaniOps API right now. Retrying on next action.");
     }
   }, []);
 
@@ -34,6 +36,22 @@ export function App() {
     api.getPresets().then(setPresets).catch(() => {});
     refreshAll();
   }, [refreshAll]);
+
+  // Single-active-audio playback across Hero, Benchmark Matrix, Suites, and Telemetry Drawer
+  useEffect(() => {
+    const onPlay = (ev: Event) => {
+      const target = ev.target;
+      if (!(target instanceof HTMLAudioElement)) return;
+      document.querySelectorAll("audio").forEach((el) => {
+        if (el !== target && !el.paused) {
+          el.pause();
+        }
+      });
+      window.dispatchEvent(new CustomEvent("vaaniops:audio-play", { detail: { source: "dom" } }));
+    };
+    document.addEventListener("play", onPlay, true);
+    return () => document.removeEventListener("play", onPlay, true);
+  }, []);
 
   return (
     <div className="app-shell">
@@ -52,6 +70,12 @@ export function App() {
           <span className="pill">Zero-BYOK Proxy</span>
         </div>
       </header>
+
+      {loadError && (
+        <div className="error-banner" role="alert" style={{ marginBottom: 12 }}>
+          {loadError}
+        </div>
+      )}
 
       <BenchmarkPanel benchmark={benchmark} onRefresh={refreshAll} />
 

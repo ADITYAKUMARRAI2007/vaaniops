@@ -58,7 +58,6 @@ ALLOWED_SPEAKERS = {
     "pooja_gu_customer",
     "chaitra_kn_conversation",
     "darshan_kn_customer",
-    "anagha_ml_companion",
     "sreejith_ml_customer",
     "anand_pa_conversation",
     "anand_pa_customer",
