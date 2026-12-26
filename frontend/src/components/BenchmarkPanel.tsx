@@ -74,6 +74,40 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
         </button>
       </div>
 
+
+      <div className="findings-strip" aria-label="Top 3 Verified Sarvam Beta Findings">
+        <div className="finding-mini">
+          <div className="finding-mini-head">
+            <span className="pill fail">High</span>
+            <strong>11/11 Unknown Tags Spoken Literally</strong>
+          </div>
+          <p>
+            <code>&lt;sarcastic&gt;</code> &amp; <code>[GASP]</code> read aloud with 0 warnings →
+            mitigated by Production Unknown-Tag Guard.
+          </p>
+        </div>
+        <div className="finding-mini">
+          <div className="finding-mini-head">
+            <span className="pill fail">422</span>
+            <strong>ml-IN Speaker Gap + Cross-Lingual Fix</strong>
+          </div>
+          <p>
+            <code>anagha_ml_companion</code> fails 422 (0 <code>_ml_</code>/<code>_od_</code> speakers) →
+            patched via <code>aparna_hi_customer</code> (6/6 pass).
+          </p>
+        </div>
+        <div className="finding-mini">
+          <div className="finding-mini-head">
+            <span className="pill warn">6/66</span>
+            <strong>Internal Audio QA Fallback Warnings</strong>
+          </div>
+          <p>
+            6 clips flagged unverified (<code>bn-IN</code> read <em>VaaniOps</em> as <em>"PaaniOps"</em>) →
+            logged with <code>request_id</code> &amp; WAV.
+          </p>
+        </div>
+      </div>
+
       {expanded && (
         <div className="matrix-drawer">
           {benchmark.speaker_compatibility_finding && (

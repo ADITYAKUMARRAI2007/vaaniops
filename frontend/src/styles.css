@@ -447,6 +447,41 @@ audio {
   max-width: 100%;
 }
 
+
+.findings-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.finding-mini {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.finding-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  margin-bottom: 4px;
+}
+
+.finding-mini p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.finding-mini code {
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
 @media (max-width: 768px) {
   .app-shell {
     padding: 12px;
@@ -495,6 +530,7 @@ audio {
     flex-wrap: wrap;
   }
 
+  .findings-strip,
   .hero-pair-grid,
   .matrix-filters,
   .category-strip,

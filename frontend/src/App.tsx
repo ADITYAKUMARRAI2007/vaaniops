@@ -58,7 +58,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <h1>VaaniOps</h1>
-          <p>Indic Voice Beta-Testing Console · Powered by Sarvam's latest TTS model</p>
+          <p>Beta Testers · Closed-Loop Indic Voice QA Studio · 6 Sarvam AI Products</p>
         </div>
         <div className="status-pills">
           <span className={`pill ${health?.status === "ok" ? "live" : "warn"}`}>
