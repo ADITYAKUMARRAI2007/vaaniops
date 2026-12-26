@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, BenchmarkResponse, HealthResponse, PresetsResponse, TracesResponse } from "./api";
+import { setAudioBusState } from "./audioBus";
 import { BenchmarkPanel } from "./components/BenchmarkPanel";
+import { Hero3DVoiceOrb } from "./components/Hero3DVoiceOrb";
 import { PipelineLatency, PipelineStepper } from "./components/PipelineStepper";
 import { TelemetryDrawer } from "./components/TelemetryDrawer";
 import { CareTone } from "./modes/CareTone";
@@ -53,9 +55,27 @@ export function App() {
       window.dispatchEvent(
         new CustomEvent("vaaniops:audio-play", { detail: { source: "dom", element: target } })
       );
+      // If a native <audio> player (Benchmark Matrix / Telemetry Drawer / Suite) starts, drive the 3D orb too
+      if (!target.closest(".waveform-card")) {
+        setAudioBusState({ playing: true, energy: 0.42, mood: "happy", label: "Trace WAV Playback" });
+      }
+    };
+    const onStop = (ev: Event) => {
+      const target = ev.target;
+      if (!(target instanceof HTMLAudioElement)) return;
+      const anyPlaying = Array.from(document.querySelectorAll("audio")).some((el) => !el.paused);
+      if (!anyPlaying) {
+        setAudioBusState({ playing: false, energy: 0, mood: "neutral", label: "Studio Idle · Drag to Orbit 3D Core" });
+      }
     };
     document.addEventListener("play", onPlay, true);
-    return () => document.removeEventListener("play", onPlay, true);
+    document.addEventListener("pause", onStop, true);
+    document.addEventListener("ended", onStop, true);
+    return () => {
+      document.removeEventListener("play", onPlay, true);
+      document.removeEventListener("pause", onStop, true);
+      document.removeEventListener("ended", onStop, true);
+    };
   }, []);
 
   const handlePipelineChange = useCallback((running: boolean, latency?: PipelineLatency | null) => {
@@ -67,6 +87,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <div className="studio-bg-grid" aria-hidden="true" />
       <header className="topbar">
         <div className="brand">
           <div className="brand-title-row">
@@ -91,6 +112,8 @@ export function App() {
           {loadError}
         </div>
       )}
+
+      <Hero3DVoiceOrb benchmark={benchmark} pipelineRunning={pipelineRunning} />
 
       <BenchmarkPanel benchmark={benchmark} onRefresh={refreshAll} />
 

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setAudioBusEnergy, setAudioBusState } from "../audioBus";
+import { TiltCard } from "./TiltCard";
 
 interface Props {
   id: string;
@@ -91,6 +93,22 @@ export function AudioWaveformPlayer({
     };
   }, [id]);
 
+  // Allow 3D Hero Orb emotion triggers to start/stop this verified clip directly
+  useEffect(() => {
+    const onTrigger = (ev: Event) => {
+      const targetEmotion = (ev as CustomEvent<{ emotion?: string }>).detail?.emotion;
+      if (!targetEmotion) return;
+      if (targetEmotion === emotion) {
+        togglePlay();
+      } else if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setPlaying(false);
+      }
+    };
+    window.addEventListener("vaaniops:trigger-hero-clip", onTrigger);
+    return () => window.removeEventListener("vaaniops:trigger-hero-clip", onTrigger);
+  });
+
   // Draw waveform canvas (idle sculpted bars or live Web Audio / animated fallback)
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -128,6 +146,13 @@ export function AudioWaveformPlayer({
       if (playing && analyserRef.current) {
         freqData = new Uint8Array(analyserRef.current.frequencyBinCount);
         analyserRef.current.getByteFrequencyData(freqData);
+        let sum = 0;
+        const bins = Math.max(1, Math.floor(freqData.length * 0.65));
+        for (let k = 0; k < bins; k++) sum += freqData[k];
+        const norm = sum / (bins * 255);
+        setAudioBusEnergy(norm > 0.02 ? Math.min(1, norm * 1.65) : 0.32 + 0.18 * Math.sin(timeMs / 130));
+      } else if (playing) {
+        setAudioBusEnergy(0.36 + 0.24 * Math.abs(Math.sin(timeMs / (isAngry ? 120 : 165))));
       }
 
       const activeGrad = g.createLinearGradient(0, height, 0, 0);
@@ -259,6 +284,12 @@ export function AudioWaveformPlayer({
     try {
       await audio.play();
       setPlaying(true);
+      setAudioBusState({
+        playing: true,
+        energy: 0.45,
+        mood: isAngry ? "angry" : "happy",
+        label,
+      });
     } catch {
       setPlaying(false);
       onError?.("Browser blocked audio playback; click Play again.");
@@ -276,7 +307,7 @@ export function AudioWaveformPlayer({
   const maxDur = duration > 0 ? duration : durationMs ? durationMs / 1000 : 1;
 
   return (
-    <div className={`waveform-card ${isAngry ? "waveform-angry" : "waveform-happy"} ${playing ? "is-playing" : ""}`}>
+    <TiltCard maxTilt={4.5} className={`waveform-card ${isAngry ? "waveform-angry" : "waveform-happy"} ${playing ? "is-playing" : ""}`}>
       <audio
         ref={audioRef}
         src={src}
@@ -290,8 +321,12 @@ export function AudioWaveformPlayer({
         onEnded={() => {
           setPlaying(false);
           setCurrentTime(0);
+          setAudioBusState({ playing: false, energy: 0, mood: "neutral", label: "Studio Idle · Drag to Orbit 3D Core" });
         }}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          setAudioBusEnergy(0);
+        }}
         onError={() => {
           setPlaying(false);
           onError?.("Failed to load hero audio clip.");
@@ -336,6 +371,6 @@ export function AudioWaveformPlayer({
       <div className="hero-clip-meta">
         <code>{requestId || "verified"}</code> · {latencyMs ?? 0}ms TTS · {speaker || "aparna_hi_customer"}
       </div>
-    </div>
+    </TiltCard>
   );
 }

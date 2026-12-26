@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { api, BenchmarkResponse, HumanLabel } from "../api";
+import { TiltCard } from "./TiltCard";
 
 interface Props {
   benchmark: BenchmarkResponse | null;
@@ -155,8 +156,10 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
 
       {/* Clickable Top 3 Verified Sarvam Beta Findings */}
       <div className="findings-strip" aria-label="Top 3 Verified Sarvam Beta Findings">
-        <button
+        <TiltCard
+          as="button"
           type="button"
+          maxTilt={5}
           className={`finding-mini finding-clickable ${finding1Active ? "active" : ""}`}
           onClick={() => applyQuickFilter({ cat: "malformed_tags", verdict: "fail" })}
         >
@@ -169,10 +172,12 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             mitigated by Production Unknown-Tag Guard.
           </p>
           <div className="finding-cta">Filter 11 hard fails in matrix →</div>
-        </button>
+        </TiltCard>
 
-        <button
+        <TiltCard
+          as="button"
           type="button"
+          maxTilt={5}
           className={`finding-mini finding-clickable ${finding2Active ? "active" : ""}`}
           onClick={() => applyQuickFilter({ lang: "ml-IN" })}
         >
@@ -185,10 +190,12 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             patched via <code>aparna_hi_customer</code> (6/6 pass).
           </p>
           <div className="finding-cta">Inspect ml-IN traces in matrix →</div>
-        </button>
+        </TiltCard>
 
-        <button
+        <TiltCard
+          as="button"
           type="button"
+          maxTilt={5}
           className={`finding-mini finding-clickable ${finding3Active ? "active" : ""}`}
           onClick={() => applyQuickFilter({ cat: "brands_acronyms_tech", verdict: "warn" })}
         >
@@ -201,7 +208,7 @@ export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
             logged with <code>request_id</code> &amp; WAV.
           </p>
           <div className="finding-cta">Inspect QA warnings in matrix →</div>
-        </button>
+        </TiltCard>
       </div>
 
       {expanded && (
