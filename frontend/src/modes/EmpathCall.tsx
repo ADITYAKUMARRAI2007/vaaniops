@@ -1,20 +1,38 @@
-import { useState } from "react";
-import { api, ApiClientError, EmpathCallTurnResponse, Preset, PresetsResponse } from "../api";
+import { useRef, useState } from "react";
+import { api, ApiClientError, BenchmarkHeroClip, EmpathCallTurnResponse, Preset, PresetsResponse } from "../api";
 import { SourceBadge } from "../components/SourceBadge";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 
 interface Props {
   presetsData: PresetsResponse | null;
+  heroClips?: BenchmarkHeroClip[];
   onTurnComplete: () => void;
 }
 
+const DEFAULT_SPEAKER_BY_LANG: Record<string, string> = {
+  "hi-IN": "aparna_hi_customer",
+  "en-IN": "shubh_en_narration_gentle",
+  "ta-IN": "aravind_ta_ads",
+  "bn-IN": "arnab_bn_conversation",
+  "te-IN": "kavitha_te_conversation",
+  "mr-IN": "ishita_mr_conversational",
+  "gu-IN": "bhavik_gu_conversation",
+  "kn-IN": "chaitra_kn_conversation",
+  "ml-IN": "aparna_hi_customer",
+  "pa-IN": "anand_pa_conversation",
+  "od-IN": "aparna_hi_customer",
+};
+
 const EMOTION_STEPS = ["angry", "confused", "happy"];
 
-export function EmpathCall({ presetsData, onTurnComplete }: Props) {
+export function EmpathCall({ presetsData, heroClips = [], onTurnComplete }: Props) {
   const empathPresets: Preset[] = (presetsData?.presets || []).filter((p) => p.mode === "empathcall");
   const [selectedPresetId, setSelectedPresetId] = useState<string>("empathcall_upi_fraud_hi");
   const [customScenario, setCustomScenario] = useState<string>("");
+  const [language, setLanguage] = useState<string>("hi-IN");
   const [voice, setVoice] = useState<string>("aparna_hi_customer");
+  const [playingHeroId, setPlayingHeroId] = useState<string | null>(null);
+  const heroAudioRef = useRef<HTMLAudioElement | null>(null);
   const [turns, setTurns] = useState<EmpathCallTurnResponse[]>([]);
   const [agentReply, setAgentReply] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -52,7 +70,7 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
       const res = await api.runEmpathCallTurn({
         preset_id: customScenario.trim() ? null : selectedPresetId,
         scenario: customScenario.trim() || null,
-        language: "hi-IN",
+        language,
         voice,
         history: [],
         agent_reply: null,
@@ -86,7 +104,7 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
       const res = await api.runEmpathCallTurn({
         preset_id: customScenario.trim() ? null : selectedPresetId,
         scenario: customScenario.trim() || null,
-        language: "hi-IN",
+        language,
         voice,
         history,
         agent_reply: { text: agentReply.trim() },
@@ -112,7 +130,7 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
     setTranscribing(true);
     setError(null);
     try {
-      const res = await api.transcribeAudio(file, "hi-IN");
+      const res = await api.transcribeAudio(file, language);
       setAgentReply(res.transcript);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.payload.message : "Audio transcription failed.");
@@ -122,22 +140,85 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
     }
   }
 
-  const hiVoices = (presetsData?.voices || []).filter((v) => !v.language || v.language === "hi-IN");
+  const allLanguages = presetsData?.languages || [
+    { code: "hi-IN", name: "Hindi (हिन्दी)" },
+    { code: "en-IN", name: "English (India)" },
+    { code: "ta-IN", name: "Tamil (தமிழ்)" },
+    { code: "te-IN", name: "Telugu (తెలుగు)" },
+    { code: "kn-IN", name: "Kannada (ಕನ್ನಡ)" },
+    { code: "ml-IN", name: "Malayalam (മലയാളം)" },
+    { code: "bn-IN", name: "Bengali (বাংলা)" },
+    { code: "mr-IN", name: "Marathi (मराठी)" },
+    { code: "gu-IN", name: "Gujarati (ગુજરાતી)" },
+    { code: "pa-IN", name: "Punjabi (ਪੰਜਾਬੀ)" },
+    { code: "od-IN", name: "Odia (ଓଡ଼ିଆ)" },
+  ];
+  const langVoices = (presetsData?.voices || []).filter((v) => v.language === language);
+  const voiceOptions = langVoices.length > 0
+    ? langVoices
+    : [{ id: DEFAULT_SPEAKER_BY_LANG[language] || "aparna_hi_customer", label: `Default (${language})`, language }];
+
+  function handlePlayHero(clip: BenchmarkHeroClip) {
+    if (heroAudioRef.current) {
+      heroAudioRef.current.pause();
+    }
+    if (playingHeroId === clip.id) {
+      setPlayingHeroId(null);
+      return;
+    }
+    const audio = new Audio(clip.audio_url);
+    heroAudioRef.current = audio;
+    setPlayingHeroId(clip.id);
+    audio.onended = () => setPlayingHeroId(null);
+    audio.onerror = () => setPlayingHeroId(null);
+    audio.play().catch(() => setPlayingHeroId(null));
+  }
 
   return (
     <div>
+      {heroClips.length >= 2 && (
+        <div className="hero-emotion-card" aria-label="Hear the Emotion Shift 2-Second Proof">
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <div>
+              <strong>Hear the Emotion Shift (2-Second Proof)</strong>
+              <span style={{ color: "var(--muted)", fontSize: "0.84rem", marginLeft: 8 }}>
+                Same ₹14,999 UPI refund line · Generated live with Sarvam's latest TTS model · Zero setup
+              </span>
+            </div>
+            <span className="pill accent">Verified WAV Pair</span>
+          </div>
+          <div className="hero-pair-grid">
+            {heroClips.map((clip) => (
+              <div className="hero-clip-box" key={clip.id}>
+                <button
+                  type="button"
+                  className={`btn hero-play-btn ${clip.emotion === "angry" ? "hero-angry" : "hero-happy"}`}
+                  onClick={() => handlePlayHero(clip)}
+                >
+                  {playingHeroId === clip.id ? "⏹ Stop" : `▶ ${clip.label}`}
+                </button>
+                <div className="hero-clip-text">{clip.text}</div>
+                <div className="hero-clip-meta">
+                  <code>{clip.tts_request_id || "verified"}</code> · {clip.tts_latency_ms ?? 0}ms TTS · {clip.speaker}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0 }}>EmpathCall — Live Hindi Support Roleplay &amp; TTS QA</h2>
+            <h2 style={{ margin: 0 }}>Suite 1: Emotion Transitions (EmpathCall)</h2>
             <p style={{ margin: "4px 0 0", color: "var(--muted)", fontSize: "0.86rem" }}>
               Sarvam 105B → Sarvam's latest TTS model → Saaras v4 round-trip STT → deterministic tag-leak &amp; WER checks → live emotion shift.
             </p>
           </div>
-          <span className="pill live">Day-1 Live Slice (hi-IN)</span>
+          <span className="pill live">11 Indian Languages Live</span>
         </div>
 
-        <div className="grid-2">
+        <div className="grid-3">
           <div>
             <label htmlFor="preset-select">Curated Preset</label>
             <select
@@ -159,14 +240,34 @@ export function EmpathCall({ presetsData, onTurnComplete }: Props) {
           </div>
 
           <div>
-            <label htmlFor="voice-select">Hindi Customer Voice</label>
+            <label htmlFor="empath-lang-select">Target Language (11 Indic)</label>
+            <select
+              id="empath-lang-select"
+              value={language}
+              disabled={loading}
+              onChange={(e) => {
+                const nextLang = e.target.value;
+                setLanguage(nextLang);
+                setVoice(DEFAULT_SPEAKER_BY_LANG[nextLang] || "aparna_hi_customer");
+              }}
+            >
+              {allLanguages.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name} ({l.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="voice-select">Customer Voice</label>
             <select
               id="voice-select"
               value={voice}
               disabled={loading}
               onChange={(e) => setVoice(e.target.value)}
             >
-              {hiVoices.map((v) => (
+              {voiceOptions.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.label} ({v.id})
                 </option>

@@ -8,9 +8,9 @@
 
 | Mode | Who it is for | What happens |
 | --- | --- | --- |
-| **EmpathCall** | BFSI / support training | A Hindi AI customer opens `<angry>`. The agent replies by text or voice. Sarvam 105B scores the reply and the customer's emotion shifts (`<angry>` → `<happy>` in the verified run). |
-| **DubForge** | D2C / ad dubbing | An English ad script is translated by Mayura into up to 4 Indian languages, voiced with direction tags, then checked for brand, SKU, INR price and spoken-tag leaks. |
-| **CareTone** | Healthcare discharge | A discharge PDF is read by Document AI, Sarvam 105B writes a grounded mother-tongue briefing, Sarvam Prism scores grounding, and patients can ask follow-up questions by text or voice. |
+| **Suite 1: Emotion Transitions (EmpathCall)** | BFSI / support training | 1-click **Hear the Emotion Shift** hero audio pair at top + 11-language live AI customer opening `<angry>` and shifting dynamically (`<angry>` → `<happy>`) based on agent empathy. |
+| **Suite 2: Brand & Code-Mix Dubbing (DubForge)** | D2C / ad dubbing | An English ad script is translated by Mayura into up to 4 Indian languages, voiced with direction tags, then checked for brand, SKU, INR price and spoken-tag leaks. |
+| **Suite 3: Clinical Grounding (CareTone)** | Healthcare discharge | A discharge PDF is read by Document AI, Sarvam 105B writes a grounded mother-tongue briefing, Sarvam Prism scores grounding, and patients can ask follow-up questions by text or voice. |
 
 Every run lands in the shared **Beta Telemetry & Reproducible Bug Drawer** at the bottom of the page.
 
@@ -68,7 +68,7 @@ The recorded fallback is a manual button in each mode. Live calls are not switch
 
 All figures below come from `data/vaaniops.db` and `SMOKE_TEST_REPORT.md`. Runs were made on **Saturday, Dec 26, 2026, 03:14–03:41 IST**.
 
-- **Tests:** `backend/tests/test_core.py`: **8 passed** (re-run Dec 26, 2026 IST against a temporary data directory).
+- **Tests:** `backend/tests/test_core.py`: **10 passed** (including `/api/benchmark`, hero WAV playback, and SQLite Human Listening Sign-Off persistence + Markdown/JSON export).
 - **Credit ledger:** 20 ledger rows, all `ok`, **12.1 estimated credits** total (TTS 5 calls / 5.0, STT 6 / 3.0, 105B 4 / 1.6, Mayura 2 / 0.6, Prism 2 / 0.4, Document AI 1 / 1.5). These are design estimates per stage, not reconciled against the Sarvam dashboard.
 - **Stored probes:** 6 traces (5 live, 1 cached replay of the first EmpathCall turn). 4 are flagged by at least one check.
 
@@ -86,14 +86,34 @@ Stage 3A smoke test (Dec 26, 2026, ~03:14 IST) also found that Sarvam 105B rejec
 
 Sample sizes are small: one or two live runs per mode, Hindi and Tamil only for generated audio in the app, plus one English smoke clip. Treat these as reproducible case reports, not accuracy rates.
 
+
+## 11-Language Adversarial TTS Benchmark (66 Clips + 2 Hero Showcase Clips)
+
+Executed on **Saturday, Dec 26, 2026 IST** via `scripts/run_adversarial_benchmark.py` against **Sarvam's latest TTS model** + round-trip **Saaras v4 (`verbatim`)** across **all 11 Indian languages** and **6 targeted stress categories** (~33.8 estimated credits total, leaving 950+ credits for live judges). Full interactive matrix, inline audio playback for 13 saved WAV clips, and SQLite-backed **Human Listening Sign-Off** (`Pass / Tag Ignored / Mispronounced / Artifact`) are live at `GET /api/benchmark` and in the top scorecard banner.
+
+| Category | Clips | Pass | Warn | Fail | Key Verified Observation |
+| --- | --- | --- | --- | --- | --- |
+| **Emotion Transitions** (`<angry>`, `[SIGH]`, `<happy>`) | 11 | 11 | 0 | 0 | Zero spoken tag leaks across all 11 languages |
+| **Punctuation & Prosody** (`...`, `?`, `—`, lists) | 11 | 11 | 0 | 0 | Clean prosody across all 11 languages (including `ml-IN` WER `0.0`) |
+| **Malformed / Unknown Tags** (`<sarcastic>`, `<angry><whisper>`, `[GASP]`, `<happy`) | 11 | 0 | 0 | 11 | **11/11 hard fail:** `<sarcastic>` spoken literally as *"less than sarcastic greater than"* and `[GASP]` spelled out as *"GSP / HASP / LSP"* with zero unknown-tag warning; known `<happy` and `<angry><whisper>` auto-repaired cleanly with structured warnings |
+| **Numbers, INR & Dosages** (`₹14,999`, `OTP 482910`, `500mg`) | 11 | 0 | 11 | 0 | TTS pronounced numbers cleanly; Saaras `verbatim` expanded digits into native words (measurement artifact, honestly classified as Warn) |
+| **Brands, Acronyms & Tech** (`VaaniOps`, `UPI`, `IFSC`, `KYC`, `API`) | 11 | 1 | 10 | 0 | 3 languages (`te-IN`, `bn-IN`, `od-IN`) triggered internal audio QA warning; `bn-IN` mispronounced `VaaniOps` as *"PaaniOps"* (`20261226_47196ecb-da3c-46ab-94cf-550a99ac9c38`) |
+| **Code-Mixing** (regional + English switches) | 11 | 1 | 10 | 0 | Audio generated cleanly across all 11 languages; Latin-to-Indic transliteration inflates raw WER |
+
+### Top New Verified Findings on Sarvam's Latest TTS Model (with Request IDs)
+
+1. **Unknown angle-bracket & sound tags leak verbatim into speech across 11/11 languages (High):** `<sarcastic>` was spoken literally as *"Less than sarcastic, greater than"* in English and phonetic transliterations across all 10 Indic languages, while `[GASP]` was read as *"GSP / HASP / LSP"* — with zero warning for either unknown tag. Meanwhile, unclosed `<happy` and conflicting `<angry><whisper>` were cleanly auto-repaired with explicit `warnings`. Sample request IDs: `en-IN` `20261226_d6c3c112-efec-4049-802b-2b0f9ab7ba18`, `hi-IN` `20261226_2fd0004c-3f1a-4628-ae7d-b6999b1fdaea`, `kn-IN` `20261226_8a287662-6c51-4ae0-b324-3858362c81b6`, `mr-IN` `20261226_531ee145-dff6-40f8-aa75-df52994c8654`, `od-IN` `20261226_3be403a5-eb11-4f4e-986c-c73633a589f7`.
+2. **Malayalam speaker `anagha_ml_companion` rejected with HTTP 422; zero dedicated `_ml_` or `_od_` speakers (High):** Calling `ml-IN` with `anagha_ml_companion` returned HTTP 422 (`20261226_9c5b7b6c-e1d4-48ed-a733-80fa814d4a55`), and the API's compatibility list contains zero `_ml_` or `_od_` speakers. Retesting with cross-lingual fallback `aparna_hi_customer` succeeded 6/6 on `ml-IN` and 6/6 on `od-IN`.
+3. **Internal audio QA fallback warning on 6/66 clips (Medium):** Six clips (`hi-IN`, `mr-IN`, `od-IN` malformed tags; `te-IN`, `bn-IN`, `od-IN` brand/acronym prompts) returned `"Some of the audio could not be quality-checked, so it may contain mistakes."` — in `bn-IN` (`20261226_47196ecb-da3c-46ab-94cf-550a99ac9c38`), `VaaniOps` was mispronounced as *"PaaniOps"*.
+
 ## Honest Limitations
 
 - **Round-trip ASR error is not TTS error.** Saaras writes numbers as Hindi words ("14500" → "चौदह हज़ार पाँच सौ") and transliterates Latin words ("unauthorized UPI debit" → "अनऑथराइज़्ड यू पी आई डेबिट"). The stored EmpathCall WER of 0.5556 predates Hindi-numeral normalization; recomputing with the current normalizer gives 0.2778, still above the 0.25 threshold because of transliteration. The Tamil WER of 0.5 is largely Tamil source words rendered in Latin script by `codemix` STT.
 - **Judge calibration is not established.** Prism is text-only, was used on the CareTone briefing only, and has no control probes or human labels behind its probabilities. Empathy and SOP scores come from Sarvam 105B. Every audio emotion/tone result is marked "Needs Listening Review"; no human listening sign-off is recorded.
 - **Recorded fallback vs live quota.** Recorded runs are real earlier live runs (stamped 2026-12-26T03:38:00+05:30) and cost 0 credits, but they replay fixed inputs. Live calls are limited to 12 per minute per IP, 30 per session per hour, and estimated caps of 150 credits/day and 900 total.
-- **Scope built vs spec.** EmpathCall runs in hi-IN only. DubForge offers 8 target languages, CareTone 6; only hi-IN and ta-IN dubs and the hi-IN briefing are verified live.
-- **Export scope.** The drawer lists the current browser session's probes, but **Export Markdown/JSON** only includes probes from the current session, so recorded runs loaded from files are not exported.
-- **Deployment.** Not deployed yet; no `render.yaml` or `Dockerfile` is committed.
+- **Scope built vs spec.** EmpathCall now supports all 11 Indian languages (with `aparna_hi_customer` cross-lingual fallback for `ml-IN` and `od-IN`), and all 11 languages were stress-tested across 66 adversarial benchmark clips.
+- **Human Listening Sign-Off & Export.** Both the 11-language Adversarial Matrix and the Beta Telemetry Drawer support SQLite-persisted Human Listening Sign-Off (`Pass`, `Tag Ignored`, `Mispronounced`, `Artifact`), and **Export Markdown/JSON** includes both live and seeded recorded traces along with human labels.
+- **Deployment.** Live on Render at https://vaaniops-7hbs.onrender.com with startup trace seeding and `/health` monitoring.
 
 ## Quickstart (Local)
 
@@ -148,7 +168,10 @@ No `render.yaml` is committed, so create the web service manually:
 | POST | `/api/caretone/qa` | Grounded follow-up question answering |
 | POST | `/api/audio/transcribe` | Saaras transcription of mic/uploaded audio |
 | GET | `/api/audio/{audio_ref}` | WAV playback |
-| GET | `/api/traces`, `/api/traces/{probe_id}` | Probe list and full trace |
+| GET | `/api/traces`, `/api/traces/{probe_id}` | Probe list and full trace (with `human_label`) |
+| POST | `/api/traces/{probe_id}/label` | Persist Human Listening Sign-Off (`Pass`, `Tag Ignored`, `Mispronounced`, `Artifact`) |
+| GET | `/api/benchmark`, `/api/benchmark/audio/{file}` | 11-language adversarial benchmark scorecard, matrix & WAV playback |
+| POST | `/api/benchmark/{case_id}/label` | Persist Human Listening Sign-Off on a benchmark case |
 | POST | `/api/reports/export` | `format`: `markdown`, `json` or `both`; optional `probe_ids`, `include_passed` |
 
 Errors return `{"error_code", "message", "request_id", "retryable"}`, e.g. `RATE_LIMITED`, `BUDGET_EXHAUSTED`, `BATCH_TOO_LARGE`.

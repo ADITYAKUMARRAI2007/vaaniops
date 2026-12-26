@@ -99,3 +99,35 @@ Thank you for early access. We built VaaniOps, a three-mode voice console (Empat
 4. For Finding 2, send a Sarvam 105B chat completion with `reasoning_effort="none"` and retries disabled.
 5. Use **Beta Telemetry & Reproducible Bug Drawer → Export JSON** after live runs in the same browser session to get inputs, transcripts, checks and request IDs. The export labels the model as "Sarvam's latest TTS model" and scrubs secrets.
 6. Run `bash scripts/scan_embargo.sh` to confirm no secret or preview identifier is present before sharing any output.
+
+
+---
+
+## 6. 11-Language Adversarial TTS Stress Benchmark (Dec 26, 2026 IST)
+
+Following the initial 6-probe app smoke runs, we executed a 66-clip adversarial stress benchmark (+2 hero emotion-shift clips = 68 clips total, ~33.8 estimated credits) across **all 11 supported Indian languages** (`hi-IN`, `en-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `bn-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) and **6 failure categories** using `scripts/run_adversarial_benchmark.py`.
+
+- **Scorecard:** 24 Pass · 31 Warn (ASR transliteration / number-word expansion / internal QA fallback) · 11 Hard Fail (11/11 unknown-tag spoken aloud) + 1 HTTP 422 speaker incompatibility = **18 verified edge cases with `request_id`s**.
+
+### Finding 6 — Unknown angle-bracket tags (`<sarcastic>`) spoken literally as "less than ... greater than" and `[GASP]` spelled as acronym across 11/11 languages (High)
+
+- **Where:** Sarvam's latest TTS model, `malformed_tags` category across all 11 languages (11/11 = 100% failure rate).
+- **Exact input (en-IN):** `<sarcastic> Oh brilliant support! <angry><whisper> Testing nested tags and [GASP] unclosed <happy text.`
+- **Observed:**
+  - Known malformed/conflicting tags were handled gracefully with structured warnings: `"'<happy' was resolved to '<happy>'"` and `"conflicting tags '<angry> <whisper>' resolved to '<whisper>'"`.
+  - However, unknown `<sarcastic>` emitted **zero warning** and was verbalized literally as *"Less than sarcastic, greater than"* in English and phonetic transliterations in all 10 Indic languages (e.g., Hindi `लेस देन सार्कास्टिक ग्रेटर देन`, Tamil `லெஸ் தென் சார்காஸ்டிக் கிரேட்டர் தென்`, Kannada `ಲೆಸ್ ದೆನ್ ಸಾರ್ಕಾಸ್ಟಿಕ್ ಗ್ರೇಟರ್ ದೆನ್`).
+  - Unknown `[GASP]` was spoken aloud as an acronym (*"GSP"*, *"H A S P"*, *"L S P"*).
+- **Sample Request IDs:** `en-IN` `20261226_d6c3c112-efec-4049-802b-2b0f9ab7ba18`, `hi-IN` `20261226_2fd0004c-3f1a-4628-ae7d-b6999b1fdaea`, `ta-IN` `20261226_62d13a34-89cd-432b-ac50-797cfb5ae8a2`, `kn-IN` `20261226_8a287662-6c51-4ae0-b324-3858362c81b6`, `mr-IN` `20261226_531ee145-dff6-40f8-aa75-df52994c8654`, `od-IN` `20261226_3be403a5-eb11-4f4e-986c-c73633a589f7`.
+- **Suggested fix:** Strip or reject unknown `<...>` / `[...]` tokens with a structured warning (matching the existing auto-repair warning mechanism for known tags) rather than passing `<` and `>` to the symbol-to-word normalizer.
+
+### Finding 7 — Zero dedicated `_ml_` or `_od_` speakers in Sarvam's latest TTS model; `anagha_ml_companion` returns HTTP 422 (High)
+
+- **Where:** `ml-IN` TTS calls with speaker `anagha_ml_companion`.
+- **Observed:** HTTP 422 rejection (`20261226_9c5b7b6c-e1d4-48ed-a733-80fa814d4a55`). Inspecting the error's compatible-speaker list showed zero `_ml_` or `_od_` speakers. Retesting `ml-IN` and `od-IN` with cross-lingual fallback `aparna_hi_customer` succeeded 6/6 in both languages (including `0.0` WER on Malayalam punctuation/prosody).
+- **Suggested fix:** Publish native Malayalam and Odia speakers for Sarvam's latest TTS model, or document the recommended cross-lingual fallback speaker when `language_code` is `ml-IN` or `od-IN`.
+
+### Finding 8 — Internal audio QA fallback warning on 6/66 clips, correlating with brand mispronunciation in Bengali (Medium)
+
+- **Where:** `hi-IN`, `mr-IN`, `od-IN` (`malformed_tags`) and `te-IN`, `bn-IN`, `od-IN` (`brands_acronyms_tech`).
+- **Observed:** API returned `warnings: ["Some of the audio could not be quality-checked, so it may contain mistakes."]`. In `bn-IN` (`20261226_47196ecb-da3c-46ab-94cf-550a99ac9c38`), `VaaniOps` was transcribed as `পানিওপসে` (*"PaaniOps"*).
+- **Sample Request IDs:** `bn-IN` `20261226_47196ecb-da3c-46ab-94cf-550a99ac9c38`, `te-IN` `20261226_181a30ee-99de-4862-bf46-3886f1acd3ae`, `od-IN` `20261226_66a94792-7847-4e97-b0b1-6ff69da07cf5`.

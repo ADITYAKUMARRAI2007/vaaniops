@@ -78,6 +78,15 @@ CREATE TABLE IF NOT EXISTS audio (
     bytes_len INTEGER,
     created_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS human_labels (
+    target_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    notes TEXT,
+    updated_at TEXT,
+    PRIMARY KEY (target_type, target_id)
+);
 """
 
 

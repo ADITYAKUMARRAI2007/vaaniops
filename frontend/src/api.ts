@@ -227,7 +227,106 @@ export interface TraceListItem {
   severity: string;
   audio_ref: string | null;
   needs_human_review: boolean;
+  human_label?: HumanLabel;
+  human_notes?: string | null;
 }
+
+export type HumanLabel = "Unlabeled" | "Pass" | "Tag Ignored" | "Mispronounced" | "Artifact";
+
+export interface BenchmarkHeroClip {
+  id: string;
+  label: string;
+  emotion: string;
+  language: string;
+  speaker: string;
+  text: string;
+  audio_file: string;
+  audio_url: string;
+  status: string;
+  tts_request_id?: string | null;
+  tts_latency_ms?: number;
+  duration_ms?: number;
+}
+
+export interface BenchmarkLanguageStat {
+  language: string;
+  name: string;
+  speaker: string;
+  total: number;
+  pass: number;
+  warn: number;
+  fail: number;
+  avg_tts_latency_ms: number;
+  avg_wer: number | null;
+}
+
+export interface BenchmarkCategoryStat {
+  category: string;
+  label: string;
+  total: number;
+  pass: number;
+  warn: number;
+  fail: number;
+}
+
+export interface BenchmarkCase {
+  case_id: string;
+  language: string;
+  language_name: string;
+  category: string;
+  category_label: string;
+  speaker: string;
+  input_text: string;
+  reference_text: string;
+  tts_status: string;
+  tts_request_id: string | null;
+  tts_latency_ms: number;
+  tts_warnings: string[];
+  stt_request_id: string | null;
+  stt_latency_ms: number;
+  transcript: string;
+  wer: number | null;
+  cer: number | null;
+  verdict: "pass" | "warn" | "fail";
+  issues: string[];
+  audio_url: string | null;
+  human_label: HumanLabel;
+  human_notes?: string | null;
+}
+
+export interface BenchmarkResponse {
+  benchmark_id: string;
+  model_label: string;
+  stt_model_label: string;
+  started_at: string;
+  completed_at: string;
+  summary: {
+    total_clips: number;
+    hero_clips: number;
+    languages_tested: number;
+    categories_tested: number;
+    pass: number;
+    warn: number;
+    fail: number;
+    saved_audio_clips: number;
+    estimated_credits_used: number;
+    verified_edge_cases?: number;
+    human_labeled_count?: number;
+    by_human_label?: Record<string, number>;
+  };
+  speaker_compatibility_finding?: {
+    language: string;
+    rejected_speaker: string;
+    http_status: number;
+    request_id: string | null;
+    summary: string;
+  };
+  hero_emotion_shift: BenchmarkHeroClip[];
+  by_language: BenchmarkLanguageStat[];
+  by_category: BenchmarkCategoryStat[];
+  cases: BenchmarkCase[];
+}
+
 
 export interface TracesResponse {
   items: TraceListItem[];
@@ -304,6 +403,17 @@ export const api = {
       body: JSON.stringify(body),
     }),
   getTraces: (limit = 25) => requestJson<TracesResponse>(`/api/traces?limit=${limit}`),
+  getBenchmark: () => requestJson<BenchmarkResponse>("/api/benchmark"),
+  labelTrace: (probeId: string, label: HumanLabel, notes?: string) =>
+    requestJson<{ probe_id: string; human_label: HumanLabel; updated_at: string }>(`/api/traces/${probeId}/label`, {
+      method: "POST",
+      body: JSON.stringify({ label, notes: notes || null }),
+    }),
+  labelBenchmarkCase: (caseId: string, label: HumanLabel, notes?: string) =>
+    requestJson<{ case_id: string; human_label: HumanLabel; updated_at: string }>(`/api/benchmark/${caseId}/label`, {
+      method: "POST",
+      body: JSON.stringify({ label, notes: notes || null }),
+    }),
   exportReport: (format: "markdown" | "json" | "both", includePassed = true) =>
     requestJson<ExportReportResponse>("/api/reports/export", {
       method: "POST",

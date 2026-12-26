@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { api, ApiClientError, ExportReportResponse, TraceListItem, TracesResponse } from "../api";
+import { api, ApiClientError, ExportReportResponse, HumanLabel, TraceListItem, TracesResponse } from "../api";
+
+const HUMAN_LABELS: HumanLabel[] = ["Unlabeled", "Pass", "Tag Ignored", "Mispronounced", "Artifact"];
 import { SourceBadge } from "./SourceBadge";
 
 interface Props {
@@ -13,8 +15,22 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
   const [exportResult, setExportResult] = useState<ExportReportResponse | null>(null);
   const [exportFormat, setExportFormat] = useState<"markdown" | "json">("markdown");
   const [error, setError] = useState<string | null>(null);
+  const [savingProbeId, setSavingProbeId] = useState<string | null>(null);
 
   const items: TraceListItem[] = traces?.items || [];
+
+  async function handleTraceLabel(probeId: string, label: HumanLabel) {
+    setSavingProbeId(probeId);
+    setError(null);
+    try {
+      await api.labelTrace(probeId, label);
+      onRefresh();
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.payload.message : "Failed to save human label");
+    } finally {
+      setSavingProbeId(null);
+    }
+  }
 
   async function handleExport(fmt: "markdown" | "json") {
     setExporting(true);
@@ -101,6 +117,7 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
                     <th>WER / Warnings</th>
                     <th>Checks</th>
                     <th>Audio</th>
+                    <th>Human Sign-Off</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -151,6 +168,19 @@ export function TelemetryDrawer({ traces, onRefresh }: Props) {
                         ) : (
                           "—"
                         )}
+                      </td>
+                      <td>
+                        <select
+                          className="label-select"
+                          aria-label={"Human listening sign-off for " + item.probe_id}
+                          value={item.human_label || "Unlabeled"}
+                          disabled={savingProbeId === item.probe_id}
+                          onChange={(e) => handleTraceLabel(item.probe_id, e.target.value as HumanLabel)}
+                        >
+                          {HUMAN_LABELS.map((lbl) => (
+                            <option key={lbl} value={lbl}>{lbl}</option>
+                          ))}
+                        </select>
                       </td>
                     </tr>
                   ))}

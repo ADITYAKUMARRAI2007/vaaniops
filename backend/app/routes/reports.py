@@ -40,6 +40,10 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
                 "ORDER BY created_at DESC LIMIT 25",
                 (session_id,),
             ).fetchall()
+        label_rows = conn.execute(
+            "SELECT target_id, label, notes FROM human_labels WHERE target_type = 'trace'"
+        ).fetchall()
+    labels_map = {r["target_id"]: (r["label"], r["notes"]) for r in label_rows}
 
     for row in rows:
         t = sanitize_obj(json.loads(row["trace_json"]))
@@ -93,7 +97,9 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
                     "Send exact_payload to Sarvam's latest TTS model with the same language and speaker; "
                     "transcribe the returned WAV with Saaras v4 in verbatim mode."
                 ),
-                "listening_confirmed": False,
+                "human_label": labels_map.get(t["probe_id"], ("Unlabeled", None))[0],
+                "human_notes": sanitize_text(labels_map.get(t["probe_id"], ("Unlabeled", None))[1] or "") or None,
+                "listening_confirmed": labels_map.get(t["probe_id"], ("Unlabeled", None))[0] != "Unlabeled",
             }
         )
 
@@ -117,7 +123,7 @@ def export_report(payload: ExportReportRequest, request: Request) -> dict:
                     f"- **TTS Request ID:** `{f['tts_request_id']}` | **STT Request ID:** `{f['stt_request_id']}`",
                     f"- **TTS Warnings:** `{json.dumps(f['tts_warnings'], ensure_ascii=False)}`",
                     f"- **WER / CER:** `{f['wer']}` / `{f['cer']}`",
-                    f"- **Audio:** `{f['audio_url']}` (listening_confirmed: `false` | needs_human_review: `{bool((f.get('judge') or {}).get('needs_human_review', False))}`)",
+                    f"- **Audio:** `{f['audio_url']}` (human_label: `{f['human_label']}` | listening_confirmed: `{str(f['listening_confirmed']).lower()}` | needs_human_review: `{bool((f.get('judge') or {}).get('needs_human_review', False))}`)",
                     f"- **Input (with tags):** `{f['exact_payload']['text']}`",
                     f"- **Expected (tags stripped):** `{f['expected']}`",
                     f"- **Saaras Transcript:** `{f['observed']}`",

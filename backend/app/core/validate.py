@@ -28,7 +28,7 @@ DEFAULT_SPEAKER_BY_LANG: dict[str, str] = {
     "mr-IN": "ishita_mr_conversational",
     "gu-IN": "bhavik_gu_conversation",
     "kn-IN": "chaitra_kn_conversation",
-    "ml-IN": "anagha_ml_companion",
+    "ml-IN": "aparna_hi_customer",
     "pa-IN": "anand_pa_conversation",
     "od-IN": "aparna_hi_customer",
 }
@@ -84,6 +84,7 @@ SOUND_TAGS = {
 
 ALLOWED_TAGS = EMOTION_TAGS | SOUND_TAGS
 EMOTION_STATES = {"angry", "fear", "confused", "sad", "happy", "neutral"}
+HUMAN_LABELS = ("Unlabeled", "Pass", "Tag Ignored", "Mispronounced", "Artifact")
 
 MAX_TTS_CHARS = 500
 RECOMMENDED_TTS_CHARS = 450

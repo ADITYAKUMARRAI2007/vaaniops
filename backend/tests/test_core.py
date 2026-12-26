@@ -251,3 +251,63 @@ def test_startup_seeds_recorded_traces_idempotently_and_health_version(tmp_path:
     finally:
         for m in holders:
             m.settings = original
+
+
+def test_benchmark_endpoint_audio_and_human_labels(tmp_path: Path) -> None:
+    import sys
+    import app.config as config_mod
+
+    db_file = tmp_path / "bench.db"
+    original = config_mod.settings
+    patched = config_mod.Settings(**{**original.__dict__, "db_path": db_file, "audio_dir": tmp_path / "audio", "data_dir": tmp_path})
+    holders = [m for m in list(sys.modules.values()) if getattr(m, "settings", None) is original]
+    for m in holders:
+        m.settings = patched
+    try:
+        init_db()
+        with TestClient(app) as client:
+            r = client.get("/api/benchmark")
+            assert r.status_code == 200
+            data = r.json()
+            assert data["summary"]["total_clips"] == 66
+            assert data["summary"]["languages_tested"] == 11
+            assert len(data["hero_emotion_shift"]) == 2
+
+            # Verify hero audio wav serves cleanly
+            hero_url = data["hero_emotion_shift"][0]["audio_url"]
+            wav = client.get(hero_url)
+            assert wav.status_code == 200
+            assert "audio/wav" in wav.headers.get("content-type", "")
+            assert wav.content[:4] == b"RIFF"
+
+            # Label a benchmark case and verify persistence
+            cid = data["cases"][0]["case_id"]
+            lr = client.post(f"/api/benchmark/{cid}/label", json={"label": "Mispronounced", "notes": "Checked audio"})
+            assert lr.status_code == 200
+            assert lr.json()["human_label"] == "Mispronounced"
+
+            r2 = client.get("/api/benchmark").json()
+            c0 = next(c for c in r2["cases"] if c["case_id"] == cid)
+            assert c0["human_label"] == "Mispronounced"
+            assert r2["summary"]["human_labeled_count"] == 1
+
+            # Label a seeded trace and verify Export Markdown/JSON includes human_label
+            traces = client.get("/api/traces").json()["items"]
+            assert len(traces) > 0
+            pid = traces[0]["probe_id"]
+            tlr = client.post(f"/api/traces/{pid}/label", json={"label": "Tag Ignored"})
+            assert tlr.status_code == 200
+            assert tlr.json()["human_label"] == "Tag Ignored"
+
+            exp = client.post("/api/reports/export", json={"format": "both", "include_passed": True}).json()
+            assert "Tag Ignored" in exp["markdown"]
+            f0 = next(f for f in exp["json"]["findings"] if pid in f["finding_id"])
+            assert f0["human_label"] == "Tag Ignored"
+            assert f0["listening_confirmed"] is True
+
+            # Invalid label returns 400
+            bad = client.post(f"/api/traces/{pid}/label", json={"label": "InvalidLabel"})
+            assert bad.status_code == 400
+    finally:
+        for m in holders:
+            m.settings = original

@@ -1,0 +1,250 @@
+import { useState } from "react";
+import { api, BenchmarkResponse, HumanLabel } from "../api";
+
+interface Props {
+  benchmark: BenchmarkResponse | null;
+  onRefresh: () => void;
+}
+
+const HUMAN_LABELS: HumanLabel[] = [
+  "Unlabeled",
+  "Pass",
+  "Tag Ignored",
+  "Mispronounced",
+  "Artifact",
+];
+
+export function BenchmarkPanel({ benchmark, onRefresh }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [langFilter, setLangFilter] = useState<string>("all");
+  const [catFilter, setCatFilter] = useState<string>("all");
+  const [verdictFilter, setVerdictFilter] = useState<string>("all");
+  const [audioOnly, setAudioOnly] = useState<boolean>(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [labelError, setLabelError] = useState<string | null>(null);
+
+  if (!benchmark) return null;
+
+  const s = benchmark.summary;
+  const edgeCases = s.verified_edge_cases ?? s.fail;
+  const labeledCount = s.human_labeled_count ?? 0;
+
+  const filteredCases = benchmark.cases.filter((c) => {
+    if (langFilter !== "all" && c.language !== langFilter) return false;
+    if (catFilter !== "all" && c.category !== catFilter) return false;
+    if (verdictFilter !== "all" && c.verdict !== verdictFilter) return false;
+    if (audioOnly && !c.audio_url) return false;
+    return true;
+  });
+
+  async function handleLabelChange(caseId: string, label: HumanLabel) {
+    setSavingId(caseId);
+    setLabelError(null);
+    try {
+      await api.labelBenchmarkCase(caseId, label);
+      onRefresh();
+    } catch {
+      setLabelError("Failed to save human listening label.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <section className="scorecard-banner" aria-label="11-Language Adversarial TTS Benchmark Scorecard">
+      <div className="row between" style={{ gap: 12 }}>
+        <div>
+          <div className="scorecard-headline">
+            {s.total_clips} Adversarial Clips · {s.languages_tested} Indian Languages · {edgeCases} Verified Edge Cases (with request IDs)
+          </div>
+          <div className="scorecard-sub">
+            Stress-tested against {benchmark.model_label} + {benchmark.stt_model_label} across 6 failure categories ·{" "}
+            <span className="pill live">{s.pass} Pass</span>{" "}
+            <span className="pill warn">{s.warn} Warn</span>{" "}
+            <span className="pill fail">{s.fail} Hard Fail</span>{" "}
+            <span className="pill accent">Human Signed-Off: {labeledCount}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Hide 11-Language Matrix" : "Inspect 11-Language Adversarial Matrix"}
+        </button>
+      </div>
+
+      {expanded && (
+        <div className="matrix-drawer">
+          {benchmark.speaker_compatibility_finding && (
+            <div className="finding-callout">
+              <strong>Speaker Compatibility Finding ({benchmark.speaker_compatibility_finding.language}):</strong>{" "}
+              {benchmark.speaker_compatibility_finding.summary}{" "}
+              <code>req: {benchmark.speaker_compatibility_finding.request_id}</code>
+            </div>
+          )}
+
+          <div className="category-strip">
+            {benchmark.by_category.map((cat) => (
+              <div className="cat-chip" key={cat.category}>
+                <div className="cat-chip-title">{cat.label}</div>
+                <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                  <span className="pill live">{cat.pass}P</span>
+                  <span className="pill warn">{cat.warn}W</span>
+                  <span className="pill fail">{cat.fail}F</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="table-wrap" style={{ marginBottom: 14 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Language</th>
+                  <th>Speaker</th>
+                  <th>Pass / Warn / Fail</th>
+                  <th>Avg TTS Latency</th>
+                  <th>Avg Round-Trip WER</th>
+                </tr>
+              </thead>
+              <tbody>
+                {benchmark.by_language.map((l) => (
+                  <tr key={l.language}>
+                    <td><strong>{l.name}</strong> ({l.language})</td>
+                    <td><code>{l.speaker}</code></td>
+                    <td>
+                      <span className="pill live">{l.pass}P</span>{" "}
+                      <span className="pill warn">{l.warn}W</span>{" "}
+                      <span className="pill fail">{l.fail}F</span>
+                    </td>
+                    <td>{l.avg_tts_latency_ms} ms</td>
+                    <td>{l.avg_wer !== null ? `${(l.avg_wer * 100).toFixed(1)}%` : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="matrix-filters">
+            <div>
+              <label htmlFor="bench-lang">Language</label>
+              <select id="bench-lang" value={langFilter} onChange={(e) => setLangFilter(e.target.value)}>
+                <option value="all">All 11 Languages</option>
+                {benchmark.by_language.map((l) => (
+                  <option key={l.language} value={l.language}>{l.name} ({l.language})</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="bench-cat">Category</label>
+              <select id="bench-cat" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                <option value="all">All 6 Categories</option>
+                {benchmark.by_category.map((c) => (
+                  <option key={c.category} value={c.category}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="bench-verdict">Verdict</label>
+              <select id="bench-verdict" value={verdictFilter} onChange={(e) => setVerdictFilter(e.target.value)}>
+                <option value="all">All Verdicts</option>
+                <option value="fail">Hard Fail ({s.fail})</option>
+                <option value="warn">Warn ({s.warn})</option>
+                <option value="pass">Pass ({s.pass})</option>
+              </select>
+            </div>
+            <label className="checkbox-inline" style={{ alignSelf: "end", paddingBottom: 8 }}>
+              <input
+                type="checkbox"
+                checked={audioOnly}
+                onChange={(e) => setAudioOnly(e.target.checked)}
+              />{" "}
+              Saved Audio Only ({s.saved_audio_clips - s.hero_clips})
+            </label>
+          </div>
+
+          {labelError && <div className="error-banner">{labelError}</div>}
+
+          <div style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "6px 0 8px" }}>
+            Showing {filteredCases.length} of {benchmark.cases.length} cases · Human Listening Sign-Off labels persist to SQLite.
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lang / Category</th>
+                  <th>Verdict &amp; Issues</th>
+                  <th>Request IDs &amp; Latency</th>
+                  <th>Prompt vs Saaras Transcript</th>
+                  <th>Audio</th>
+                  <th>Human Listening Sign-Off</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCases.map((c) => (
+                  <tr key={c.case_id}>
+                    <td>
+                      <strong>{c.language}</strong>
+                      <div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>{c.category_label}</div>
+                      <code style={{ fontSize: "0.72rem" }}>{c.speaker}</code>
+                    </td>
+                    <td>
+                      <span className={`pill ${c.verdict === "pass" ? "live" : c.verdict === "warn" ? "warn" : "fail"}`}>
+                        {c.verdict.toUpperCase()}
+                      </span>
+                      {c.issues.length > 0 && (
+                        <div style={{ marginTop: 4, fontSize: "0.74rem", color: "var(--muted)" }}>
+                          {c.issues.join(" · ")}
+                        </div>
+                      )}
+                      {c.tts_warnings.length > 0 && (
+                        <div style={{ marginTop: 4, fontSize: "0.72rem", color: "#fbbf24" }}>
+                          API warnings: {c.tts_warnings.join(" | ")}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <div><code>TTS: {c.tts_request_id || "—"}</code></div>
+                      <div><code>STT: {c.stt_request_id || "—"}</code></div>
+                      <div style={{ color: "var(--muted)", fontSize: "0.76rem" }}>
+                        {c.tts_latency_ms}ms · WER {c.wer !== null ? `${(c.wer * 100).toFixed(0)}%` : "—"}
+                      </div>
+                    </td>
+                    <td style={{ maxWidth: 320 }}>
+                      <div style={{ fontSize: "0.78rem" }}><strong>In:</strong> {c.input_text}</div>
+                      <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 4 }}>
+                        <strong>STT:</strong> {c.transcript || "—"}
+                      </div>
+                    </td>
+                    <td>
+                      {c.audio_url ? (
+                        <audio controls preload="none" src={c.audio_url} style={{ width: 170, height: 32 }} />
+                      ) : (
+                        <span style={{ color: "var(--muted)", fontSize: "0.78rem" }}>—</span>
+                      )}
+                    </td>
+                    <td>
+                      <select
+                        className="label-select"
+                        aria-label={`Human label for ${c.case_id}`}
+                        value={c.human_label || "Unlabeled"}
+                        disabled={savingId === c.case_id}
+                        onChange={(e) => handleLabelChange(c.case_id, e.target.value as HumanLabel)}
+                      >
+                        {HUMAN_LABELS.map((lbl) => (
+                          <option key={lbl} value={lbl}>{lbl}</option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

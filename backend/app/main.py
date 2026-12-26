@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.core.errors import AppError
 from app.core.sanitize import sanitize_text, warn_if_tts_model_unset
-from app.routes import audio, caretone, documents, dubforge, empathcall, health, presets, reports, traces
+from app.routes import audio, benchmark, caretone, documents, dubforge, empathcall, health, presets, reports, traces
 from app.store.db import init_db
 from app.store.seed import seed_recorded_traces
 
@@ -77,6 +77,7 @@ app.include_router(caretone.router)
 app.include_router(audio.router)
 app.include_router(traces.router)
 app.include_router(reports.router)
+app.include_router(benchmark.router)
 
 # Serve built React/Vite frontend from frontend/dist when present
 if settings.frontend_dist_dir.exists():
