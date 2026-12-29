@@ -9,7 +9,7 @@
 > **Why VaaniOps Wins Beta Testers:** **68 live clips · 11 Indian languages · 6 Sarvam AI products · 18 `request_id`-backed findings · Zero-BYOK live proxy.** Instead of another thin voice wrapper, VaaniOps stress-tests **Sarvam's latest TTS model** end-to-end across three enterprise suites, catches silent production edge cases with round-trip **Saaras v4** + **Human Listening Sign-Off**, ships closed-loop mitigations (Production Unknown-Tag Guard + 11-language speaker fallback), and exports 1-click reproducible Markdown/JSON bug reports.
 
 - **Live Zero-BYOK App (no login or API key):** https://vaaniops-7hbs.onrender.com
-- **Preview Video:** [15-second live preview clip; full 90-second demo video coming Dec 28](https://drive.google.com/file/d/1ZQkEh1ZPPF-3iIq5_aJarAPSSZbPBw-e/view?usp=drivesdk)
+- **Demo Video (83 seconds):** [VaaniOps demo for the Sarvam Year-End Hackathon](https://drive.google.com/file/d/1Y5s-VMy_O1XlFfyLmLk5a1dgUyp0DgIx/view?usp=drivesdk) · earlier [15-second preview clip](https://drive.google.com/file/d/1ZQkEh1ZPPF-3iIq5_aJarAPSSZbPBw-e/view?usp=drivesdk)
 - **Evaluation Methodology & Rubric:** [`EVALUATION.md`](EVALUATION.md) · **Sarvam Beta Feedback:** [`FEEDBACK_DRAFT.md`](FEEDBACK_DRAFT.md)
 
 ---
